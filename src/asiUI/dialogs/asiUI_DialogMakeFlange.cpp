@@ -453,7 +453,7 @@ void asiUI_DialogMakeFlange::onApply()
 {
   // Read edge IDs.
   TColStd_PackedMapOfInteger eids;
-  QStringList eidList = m_widgets.pEdges->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+  QStringList eidList = m_widgets.pEdges->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
   //
   for ( const auto& eidStr : eidList )
   {
@@ -525,7 +525,7 @@ void asiUI_DialogMakeFlange::onPreview()
 
   // Read edge IDs.
   TColStd_PackedMapOfInteger eids;
-  QStringList eidList = m_widgets.pEdges->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+  QStringList eidList = m_widgets.pEdges->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
   //
   for ( const auto& eidStr : eidList )
   {

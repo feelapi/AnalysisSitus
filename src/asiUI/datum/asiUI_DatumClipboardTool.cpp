@@ -844,7 +844,7 @@ QRect asiUI_DatumClipboardTool::contiguousRect(const QTableView* /*theView*/,
     return QRect();
 
   theOrdered = aIndexes;
-  qSort(theOrdered);
+  std::sort(theOrdered.begin(), theOrdered.end());
 
   return QRect( QPoint(aMinCol, aMinRow), QPoint(aMaxCol, aMaxRow) );
 }

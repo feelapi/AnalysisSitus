@@ -35,7 +35,7 @@
 //! \param parent [in] parent widget.
 //! \param f      [in] window flags.
 asiUI_VtkWindow::asiUI_VtkWindow(QWidget* parent, Qt::WindowFlags f)
-: asiVisu_QVTKWidget(parent, f)
+: QVTKOpenGLNativeWidget(parent, f)
 {}
 
 //! Destructor.
@@ -44,14 +44,31 @@ asiUI_VtkWindow::~asiUI_VtkWindow()
 
 //! Custom reaction on close event.
 //! \param pEvent [in] event instance.
-void asiUI_VtkWindow::closeEvent(QCloseEvent* asiUI_NotUsed(pEvent))
+void asiUI_VtkWindow::closeEvent(QCloseEvent* /*pEvent*/)
 {
   emit windowClosed();
 }
 
-void asiUI_VtkWindow::wheelEvent(QWheelEvent* pEvent)
+void asiUI_VtkWindow::mousePressEvent(QMouseEvent* event)
 {
-  asiVisu_QVTKWidget::wheelEvent(pEvent);
+  QVTKOpenGLNativeWidget::mousePressEvent(event);
+  emit mouseEvent(event);
+}
 
+void asiUI_VtkWindow::mouseMoveEvent(QMouseEvent* event)
+{
+  QVTKOpenGLNativeWidget::mouseMoveEvent(event);
+  emit mouseEvent(event);
+}
+
+void asiUI_VtkWindow::mouseReleaseEvent(QMouseEvent* event)
+{
+  QVTKOpenGLNativeWidget::mouseReleaseEvent(event);
+  emit mouseEvent(event);
+}
+
+void asiUI_VtkWindow::wheelEvent(QWheelEvent* event)
+{
+  QVTKOpenGLNativeWidget::wheelEvent(event);
   emit wheelEventOccurred();
 }

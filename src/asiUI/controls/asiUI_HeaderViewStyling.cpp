@@ -79,7 +79,7 @@ void asiUI_HeaderStyle::drawControl(QStyle::ControlElement theElement,
           bool isEnabled  = (aHeaderOpt->state & State_Enabled)  != 0;
           bool isActive   = (aHeaderOpt->state & State_Active)   != 0;
 
-          QBrush aBgBrush = aHeaderOpt->palette.brush(QPalette::Normal, QPalette::Background);
+          QBrush aBgBrush = aHeaderOpt->palette.brush(QPalette::Normal, QPalette::Window);
           if ( isSelected && isActive )
           {
             aBgBrush = aHeaderOpt->palette.brush(QPalette::Normal, QPalette::Highlight);
@@ -90,11 +90,11 @@ void asiUI_HeaderStyle::drawControl(QStyle::ControlElement theElement,
           }
           else if ( !isActive && isEnabled )
           {
-            aBgBrush = aHeaderOpt->palette.brush(QPalette::Inactive, QPalette::Background);
+            aBgBrush = aHeaderOpt->palette.brush(QPalette::Inactive, QPalette::Window);
           }
           else if ( !isEnabled )
           {
-            aBgBrush = aHeaderOpt->palette.brush(QPalette::Disabled, QPalette::Background);
+            aBgBrush = aHeaderOpt->palette.brush(QPalette::Disabled, QPalette::Window);
           }
 
           // background
@@ -129,7 +129,7 @@ void asiUI_HeaderStyle::drawControl(QStyle::ControlElement theElement,
           aRotation.translate(-aDx, -aDy);
           thePainter->setRenderHint(QPainter::Antialiasing);
           thePainter->setRenderHint(QPainter::TextAntialiasing);
-          thePainter->setMatrix( aRotation.toAffine() );
+          thePainter->setTransform( aRotation );
         }
 
         proxy()->drawControl(CE_HeaderLabel, &aSubOption, thePainter, theWidget);
@@ -167,7 +167,7 @@ void asiUI_HeaderStyle::drawControl(QStyle::ControlElement theElement,
         }
         if ( aHeaderOpt && aHeaderOpt->angle != 0.0 )
         {
-          aFont.setStyleStrategy(QFont::ForceIntegerMetrics);
+
         }
 
         thePainter->setFont(aFont);

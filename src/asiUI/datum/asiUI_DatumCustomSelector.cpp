@@ -176,7 +176,7 @@ QWidget* asiUI_DatumCustomSelector::Editor::createControl(QWidget* theParent)
 {
   QFrame* aPane = new QFrame(theParent);
   QHBoxLayout* aLay = new QHBoxLayout(aPane);
-  aLay->setMargin(0);
+  aLay->setContentsMargins(0, 0, 0, 0);
   aLay->setSpacing(5);
 
   // create value label

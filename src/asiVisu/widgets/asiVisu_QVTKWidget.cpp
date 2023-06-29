@@ -61,7 +61,6 @@
 #include "vtkOStrStreamWrapper.h"
 #include "vtkObjectFactory.h"
 #include "vtkCallbackCommand.h"
-#include "vtkConfigure.h"
 #include "vtkUnsignedCharArray.h"
 #include "vtkImageData.h"
 #include "vtkPointData.h"

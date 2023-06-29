@@ -310,7 +310,7 @@ asiUI_DialogAppSurf::asiUI_DialogAppSurf(const Handle(asiUI_WidgetFactory)& wf,
     selectFileFrameLayout->addWidget(m_widgets.pSelectXYZ);
 
     selectFileFrameLayout->setSpacing(10);
-    selectFileFrameLayout->setMargin(0);
+    selectFileFrameLayout->setContentsMargins(0, 0, 0, 0);
 
     pLayout->addWidget(selectFileFrame);
     //
@@ -325,7 +325,7 @@ asiUI_DialogAppSurf::asiUI_DialogAppSurf(const Handle(asiUI_WidgetFactory)& wf,
     addRemLayout->addWidget(m_widgets.pRemoveRow);
     addRemLayout->addWidget(m_widgets.pClearTable);
     addRemLayout->setSpacing(10);
-    addRemLayout->setMargin(0);
+    addRemLayout->setContentsMargins(0, 0, 0, 0);
 
     pLayout->addWidget(addRemFrame);
     //
@@ -414,7 +414,7 @@ asiUI_DialogAppSurf::asiUI_DialogAppSurf(const Handle(asiUI_WidgetFactory)& wf,
 
   // Configure layout.
   QHBoxLayout* progressLayout = new QHBoxLayout();
-  progressLayout->setMargin(2);
+  progressLayout->setContentsMargins(2, 2, 2, 2);
   progressLayout->setSpacing(3);
   progressLayout->addWidget(m_widgets.pProgressBar, 10, Qt::AlignVCenter);
   progressLayout->addWidget(pCancelButton, 0, Qt::AlignVCenter);
@@ -685,7 +685,7 @@ void asiUI_DialogAppSurf::onApply()
     const TopTools_IndexedMapOfShape& allEdges = aag->RequestMapOfEdges();
 
     // Read edge indices.
-    QStringList eidList = m_widgets.pEdges->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList eidList = m_widgets.pEdges->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
     //
     for ( const auto& eidStr : eidList )
     {

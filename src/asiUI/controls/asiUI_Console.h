@@ -153,6 +153,15 @@ private:
   //! Returns initialization text (version headers) as a single QString.
   QString getInitializationText() const;
 
+public:
+
+  //! Sets GPU information to be displayed in the initialization text.
+  void SetGpuInfo(const QString& vendor, const QString& renderer)
+  {
+    m_gpuVendor   = vendor;
+    m_gpuRenderer = renderer;
+  }
+
 protected:
 
   QString                m_prompt;           //!< Prompt prefix.
@@ -161,6 +170,8 @@ protected:
   bool                   m_descriptionShown; //!< State whether the description is shown.
   QLabel*                m_description;      //!< The command description.
   QMap<QString, QString> m_CmdToDescription; //!< Container of command name to the command description.
+  QString                m_gpuVendor;        //!< GPU vendor string.
+  QString                m_gpuRenderer;      //!< GPU renderer string.
 
 };
 

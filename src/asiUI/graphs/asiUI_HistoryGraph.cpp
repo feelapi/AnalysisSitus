@@ -51,6 +51,7 @@
 #include <vtkContextScene.h>
 #include <vtkContextTransform.h>
 #include <vtkGraphLayout.h>
+#include <vtkGenericOpenGLRenderWindow.h>
 #include <vtkNew.h>
 #include <vtkRenderer.h>
 #include <vtkRendererCollection.h>
@@ -169,25 +170,20 @@ void asiUI_HistoryGraph::Render(const std::string& title)
   vtkSmartPointer<vtkRenderer> renderer = vtkSmartPointer<vtkRenderer>::New();
   renderer->SetBackground(0.15, 0.15, 0.15);
 
-  // Render window
-  vtkNew<vtkRenderWindow> renderWindow;
+  // Create Qt window.
+  m_pWidget = new asiUI_VtkWindow();
+  m_pWidget->setAttribute( Qt::WA_DeleteOnClose );
+
+  // Render window (must be vtkGenericOpenGLRenderWindow for the Qt widget).
+  vtkNew<vtkGenericOpenGLRenderWindow> renderWindow;
   renderWindow->AddRenderer(renderer);
   renderer->AddActor(actor);
+  m_pWidget->setRenderWindow( renderWindow.GetPointer() );
 
   // Context interactor style
   vtkNew<vtkContextInteractorStyle> interactorStyle;
   interactorStyle->SetScene( actor->GetScene() );
-
-  // Interactor
-  vtkNew<QVTKInteractor> interactor;
-  interactor->SetInteractorStyle( interactorStyle.GetPointer() );
-  interactor->SetRenderWindow( renderWindow.GetPointer() );
-
-  // Create Qt window. NOTICE that interactor should be already given to
-  // the render window at this stage
-  m_pWidget = new asiUI_VtkWindow();
-  m_pWidget->setAttribute( Qt::WA_DeleteOnClose );
-  m_pWidget->SetRenderWindow( renderWindow.GetPointer() );
+  m_pWidget->interactor()->SetInteractorStyle( interactorStyle.GetPointer() );
 
   /* ========================
    *  Add legend and summary
@@ -204,7 +200,7 @@ void asiUI_HistoryGraph::Render(const std::string& title)
   textRep->SetTextActor(textActor);
   //
   m_textWidget->GetTextActor()->SetInput(LEGEND_TITLE_HISTORY);
-  m_textWidget->SetInteractor( m_pWidget->GetInteractor() );
+  m_textWidget->SetInteractor( m_pWidget->interactor() );
   m_textWidget->SetDefaultRenderer( renderer );
   m_textWidget->SetCurrentRenderer( renderer );
 
@@ -215,14 +211,14 @@ void asiUI_HistoryGraph::Render(const std::string& title)
   renderWindow->SetLineSmoothing(true);
   renderWindow->SetWindowName( title.empty() ? "Modification history" : title.c_str() );
   //
-  graphItem->StartLayoutAnimation( m_pWidget->GetInteractor() );
+  graphItem->StartLayoutAnimation( m_pWidget->interactor() );
   //
-  m_pWidget->GetInteractor()->Initialize();
+  m_pWidget->interactor()->Initialize();
   m_pWidget->resize(400, 400);
   m_pWidget->show();
 
   // Set callback on rendering
-  m_pWidget->GetRenderWindow()->AddObserver(vtkCommand::RenderEvent, this, &asiUI_HistoryGraph::RenderEventCallback);
+  m_pWidget->renderWindow()->AddObserver(vtkCommand::RenderEvent, this, &asiUI_HistoryGraph::RenderEventCallback);
 }
 
 //-----------------------------------------------------------------------------

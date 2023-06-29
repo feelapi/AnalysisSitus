@@ -111,7 +111,7 @@ QWidget* asiUI_DatumSelector::Editor::createControl(QWidget* theParent)
   QFrame* anEditorFrame = new QFrame(theParent);
 
   QHBoxLayout* aLay = new QHBoxLayout(anEditorFrame);
-  aLay->setMargin(0);
+  aLay->setContentsMargins(0, 0, 0, 0);
   aLay->setSpacing(2);
 
   // create editor

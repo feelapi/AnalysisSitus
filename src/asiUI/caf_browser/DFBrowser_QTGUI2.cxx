@@ -193,7 +193,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
   // set the visual part
   qRegisterMetaType<QModelIndex>("QModelIndex");
   QVBoxLayout* theMain = new QVBoxLayout(this);
-  theMain->setMargin(0);
+  theMain->setContentsMargins(0, 0, 0, 0);
   theMain->setSpacing(-1);
   qRegisterMetaType<QTreeWidgetItem>("QTreeWidgetItem");
   myLabelView = new QTreeWidget();
@@ -202,11 +202,11 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
   
   gbdescriptionFrame = new QGroupBox( ""/*, this*/ );
   QHBoxLayout *HBoxdescriptionFrame = new QHBoxLayout(gbdescriptionFrame);
-  HBoxdescriptionFrame->setMargin(2);
+  HBoxdescriptionFrame->setContentsMargins(2, 2, 2, 2);
   
   QFrame* theFirst = new QFrame(gbbuttonFrame);
   QGridLayout* theFirstlayout = new QGridLayout(theFirst);
-  theFirstlayout->setMargin(0);
+  theFirstlayout->setContentsMargins(0, 0, 0, 0);
   theFirstlayout->setSpacing(-1);
 
   QComboBox* aLevel = new QComboBox(theFirst);
@@ -228,7 +228,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
 
   QFrame* theCheckFrame = new QFrame(gbbuttonFrame);
   QVBoxLayout* theChecklayout = new QVBoxLayout( theCheckFrame );
-  theChecklayout->setMargin(0);
+  theChecklayout->setContentsMargins(0, 0, 0, 0);
   theChecklayout->setSpacing(-1);
   QCheckBox* aNS = new QCheckBox("NS tree", theCheckFrame);
   connect(aNS, SIGNAL(toggled(bool)), SLOT(ns_show(bool)));
@@ -236,7 +236,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
   
   QFrame* thePushFrame = new QFrame(gbbuttonFrame);
   QVBoxLayout* thePushlayout = new QVBoxLayout( thePushFrame );
-  thePushlayout->setMargin(-1);
+  thePushlayout->setContentsMargins(-1, -1, -1, -1);
   thePushlayout->setSpacing(-1);
   QPushButton* update = new QPushButton("Update", thePushFrame);
   connect(update, SIGNAL(clicked()), SLOT(update_tree()));
@@ -244,7 +244,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
 
   QFrame* theSecond = new QFrame(gbbuttonFrame);
   QHBoxLayout* theSecondlayout = new QHBoxLayout( theSecond );
-  theSecondlayout->setMargin(0);
+  theSecondlayout->setContentsMargins(0, 0, 0, 0);
   theSecondlayout->setSpacing(-1);
   QLabel* aFilterL = new QLabel("Filter:", theSecond);
   aFilter = new QLineEdit(theSecond);
@@ -272,7 +272,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
 
   QWidget* aGrid = new QWidget(gbdescriptionFrame);
   QGridLayout *HGridlayout = new QGridLayout(aGrid);
-  HGridlayout->setMargin(2);
+  HGridlayout->setContentsMargins(2, 2, 2, 2);
   HGridlayout->setSpacing(-1);
   
   QComboBox* anAttr2 = new QComboBox(aGrid);
@@ -302,7 +302,7 @@ DFBrowser_QTGUIMOC::DFBrowser_QTGUIMOC(const DFBrowser_PtrGUI theGUI, QWidget* p
 
   QFrame* aFilterBox = new QFrame(aGrid);
   QHBoxLayout *HFilterBoxlayout = new QHBoxLayout( aFilterBox );
-  HFilterBoxlayout->setMargin(2);
+  HFilterBoxlayout->setContentsMargins(2, 2, 2, 2);
   HFilterBoxlayout->setSpacing(0);
 
   QLabel* aFilterL2 = new QLabel("Filter:", aFilterBox);

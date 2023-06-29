@@ -34,10 +34,14 @@
 // OCCT includes
 #include <Standard_ProgramError.hxx>
 
+// asiVisu includes
+#include <asiVisu_LineFeathering.h>
+
 // VTK includes
 #include <vtkActor.h>
 #include <vtkDataSet.h>
 #include <vtkMapper.h>
+#include <vtkProperty.h>
 
 //! Allocates a basic pipeline using the passed mapper and actor.
 //! \param mapper [in] mapper for the pipeline.
@@ -49,7 +53,7 @@ asiVisu_Pipeline::asiVisu_Pipeline(const vtkSmartPointer<vtkMapper>& mapper,
     m_bBuilt       ( false ),
     m_mapper       ( mapper ),
     m_actor        ( actor ),
-    m_dummyFilter  ( vtkSmartPointer<vtkPassThroughFilter>::New() )
+    m_dummyFilter  ( vtkSmartPointer<vtkPassThrough>::New() )
 {}
 
 //! Sets input data set for the pipeline.
@@ -128,7 +132,16 @@ vtkMapper* asiVisu_Pipeline::Mapper()
 //! \param renderer [in] renderer to add the pipeline's actor to.
 void asiVisu_Pipeline::AddToRenderer(vtkRenderer* renderer)
 {
-  renderer->AddActor( this->Actor() );
+  // Apply feathered line rendering. Line width must be > 1.0 to
+  // trigger VTK's wide-line geometry shader path. We use width 2.0
+  // as minimum: ~1px opaque core + 0.5px feathered fringe on each side.
+  vtkActor* actor = this->Actor();
+  if ( actor->GetProperty()->GetLineWidth() < 1.5f )
+    actor->GetProperty()->SetLineWidth(1.5f);
+  //
+  asiVisu_LineFeathering::Apply(actor, 0.5f);
+
+  renderer->AddActor(actor);
 
   // Callback for customization
   this->callback_add_to_renderer(renderer);

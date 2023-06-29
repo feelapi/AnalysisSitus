@@ -41,7 +41,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QToolButton>
-#include <QRegExpValidator>
+#include <QRegularExpressionValidator>
 #pragma warning(pop)
 
 //! Constructor.
@@ -288,7 +288,7 @@ void asiUI_DatumPathEdit::Editor::onOpenDialog()
       break;
     case Qtx::PT_Directory:
       aDialog.setAcceptMode(QFileDialog::AcceptOpen);
-      aDialog.setFileMode(QFileDialog::DirectoryOnly);
+      aDialog.setFileMode(QFileDialog::Directory);
       break;
   }
 
@@ -338,7 +338,7 @@ QWidget* asiUI_DatumPathEdit::Editor::createControl(QWidget* theParent)
   QFrame* anEditorFrame = new QFrame(theParent);
 
   QHBoxLayout* aLay = new QHBoxLayout(anEditorFrame);
-  aLay->setMargin(0);
+  aLay->setContentsMargins(0, 0, 0, 0);
   aLay->setSpacing(5);
 
   // create editor
@@ -401,7 +401,7 @@ QValidator* asiUI_DatumPathEdit::Editor::validator(const bool theConsiderLimits)
   }
   
   return new asiUI_Datum::ExactRegExpValidator(
-    QRegExp( "^([^:;<>\\\\/\\*\\?\\\"\\|]{1}|"
+    QRegularExpression( "^([^:;<>\\\\/\\*\\?\\\"\\|]{1}|"
              "([A-Z]:[\\\\/]|[\\\\/]{2})[^:;\\*\\?\\\"<>\\|]*|"
              "[^:;\\*\\?\\\"<>\\|]{2,})$|"
              "^$" ), (QObject*)this );

@@ -90,7 +90,8 @@
 
 // Qt includes
 #pragma warning(push, 0)
-#include <QDesktopWidget>
+#include <QScreen>
+#include <QApplication>
 #include <QPainter>
 #include <QVBoxLayout>
 #pragma warning(pop)
@@ -797,8 +798,8 @@ asiUI_ViewerPart::~asiUI_ViewerPart()
 //! \return size hint.
 QSize asiUI_ViewerPart::sizeHint() const
 {
-  QDesktopWidget desktop;
-  const int side   = std::min( desktop.height(), desktop.width() );
+  QScreen* screen = QApplication::primaryScreen(); QRect screenGeom = screen->geometry();
+  const int side   = std::min( screenGeom.height(), screenGeom.width() );
   const int width  = (int) (side*0.25);
   const int height = (int) (side*0.5);
 
@@ -812,7 +813,7 @@ QSize asiUI_ViewerPart::sizeHint() const
 void asiUI_ViewerPart::Repaint()
 {
   if ( m_prs_mgr->GetQVTKWidget() )
-    m_prs_mgr->GetQVTKWidget()->GetRenderWindow()->Render();
+    m_prs_mgr->GetQVTKWidget()->renderWindow()->Render();
 }
 
 //-----------------------------------------------------------------------------

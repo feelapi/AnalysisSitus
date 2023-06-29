@@ -44,7 +44,7 @@
 asiUI_BgColorDialog::asiUI_BgColorDialog(QWidget* parent) : QDialog(parent)
 {
   QVBoxLayout* aMainLay = new QVBoxLayout();
-  aMainLay->setMargin(5);
+  aMainLay->setContentsMargins(5, 5, 5, 5);
 
   m_pSelectGroup          = new QButtonGroup(this);
   QRadioButton* aSolid    = new QRadioButton("Solid", this);

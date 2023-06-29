@@ -48,14 +48,6 @@
 #include <QDir>
 #pragma warning(pop)
 
-// Activate object factories
-VTK_MODULE_INIT(vtkRenderingContextOpenGL2)
-VTK_MODULE_INIT(vtkRenderingOpenGL2)
-VTK_MODULE_INIT(vtkInteractionStyle)
-VTK_MODULE_INIT(vtkRenderingFreeType)
-VTK_MODULE_INIT(vtkIOExportOpenGL2)
-VTK_MODULE_INIT(vtkRenderingGL2PSOpenGL2)
-
 #if defined _WIN32
   #define RuntimePathVar "PATH"
 #else

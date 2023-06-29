@@ -34,34 +34,35 @@
 // Analysis Situs includes
 #include <asiUI.h>
 
-// QVTK includes
+// VTK includes
 #pragma warning(push, 0)
-#include <asiVisu_QVTKWidget.h>
+#include <QVTKOpenGLNativeWidget.h>
 #pragma warning(pop)
 
 //! Sub-class for QVTKOpenGLNativeWidget to override its behavior.
-class asiUI_VtkWindow : public asiVisu_QVTKWidget
+class asiUI_VtkWindow : public QVTKOpenGLNativeWidget
 {
   Q_OBJECT
 
 public:
 
   asiUI_EXPORT
-    asiUI_VtkWindow(QWidget* parent = nullptr, Qt::WindowFlags f = 0);
+    asiUI_VtkWindow(QWidget* parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags{});
 
   asiUI_EXPORT virtual
     ~asiUI_VtkWindow();
 
 protected:
 
-  virtual void
-    closeEvent(QCloseEvent*);
-
-  virtual void
-    wheelEvent(QWheelEvent*);
+  void closeEvent(QCloseEvent*) override;
+  void mousePressEvent(QMouseEvent* event) override;
+  void mouseMoveEvent(QMouseEvent* event) override;
+  void mouseReleaseEvent(QMouseEvent* event) override;
+  void wheelEvent(QWheelEvent* event) override;
 
 signals:
 
+  void mouseEvent(QMouseEvent* event);
   void windowClosed();
   void wheelEventOccurred();
 

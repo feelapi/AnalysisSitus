@@ -68,7 +68,7 @@ QDS_Datum::Wrapper::Wrapper( QWidget* parent )
 {
   setLayout( new QHBoxLayout() );
   layout()->setSpacing( 0 );
-  layout()->setMargin( 0 );
+  layout()->setContentsMargins(0, 0, 0, 0);
   setFocusPolicy( Qt::StrongFocus );
 }
 
@@ -1630,16 +1630,16 @@ QString QDS_Datum::format( const QString& aFormat, const int aType, const double
     switch ( aType )
     {
     case DDS_DicItem::Float:
-      txt = QString().sprintf( aFormat.toLatin1().constData(), aValue );
+      txt = QString::asprintf( aFormat.toLatin1().constData(), aValue );
       txt = txt.trimmed();
       break;
     case DDS_DicItem::Integer:
-      txt = QString().sprintf( aFormat.toLatin1().constData(), (int)aValue );
+      txt = QString::asprintf( aFormat.toLatin1().constData(), (int)aValue );
       txt = txt.trimmed();
       break;
     case DDS_DicItem::String:
     default:
-      txt = QString().sprintf( aFormat.toLatin1().constData(), aValue );
+      txt = QString::asprintf( aFormat.toLatin1().constData(), aValue );
       break;
     }
   }
@@ -1696,7 +1696,7 @@ QString QDS_Datum::format( const QString& aFormat, const int aType, const QStrin
 */
 QString QDS_Datum::sprintf( const QString& fmt, const int val )
 {
-  return QString().sprintf( canonicalFormat( fmt ).toLatin1().constData(), val );
+  return QString::asprintf( canonicalFormat( fmt ).toLatin1().constData(), val );
 }
 
 /*!
@@ -1711,7 +1711,7 @@ QString QDS_Datum::sprintf( const QString& fmt, const int val )
 */
 QString QDS_Datum::sprintf( const QString& fmt, const double val )
 {
-  return QString().sprintf( canonicalFormat( fmt ).toLatin1().constData(), val );
+  return QString::asprintf( canonicalFormat( fmt ).toLatin1().constData(), val );
 }
 
 /*!
@@ -1731,10 +1731,10 @@ QString QDS_Datum::sprintf( const QString& fmt, const QString& val )
 
   QString txt = val;
 
-  QRegExp rx( "^(%[0-9]*.?[0-9]*s)$" );
-  if ( aFormat.indexOf( rx ) != -1 )
+  QRegularExpression rx( "^(%[0-9]*.?[0-9]*s)$" );
+  if ( aFormat.contains( rx ) )
   {
-    // QString().sprintf() always expects string in UTF8 encoding, so we cannot use it here
+    // QString::asprintf() always expects string in UTF8 encoding, so we cannot use it here
     char* buf = new char[txt.length() + 1];
     ::sprintf( buf, aFormat.toLatin1().constData(), (const char*)(txt.toLocal8Bit()) );
     txt = QString::fromLocal8Bit( buf );
@@ -1783,11 +1783,12 @@ QString QDS_Datum::canonicalFormat( const QString& fmt, QString& flags )
   QString newFmt = fmt;
   flags = QString();
 
-  QRegExp rx( "^(%[0-9]*.?[0-9]*)([a-z,A-Z]+)[g|c|d|i|o|u|x|e|f|n|p|s|X|E|G]$" );
-  if ( rx.indexIn( newFmt ) >= 0 )
+  QRegularExpression rx( "^(%[0-9]*.?[0-9]*)([a-z,A-Z]+)[g|c|d|i|o|u|x|e|f|n|p|s|X|E|G]$" );
+  QRegularExpressionMatch rxm = rx.match( newFmt );
+  if ( rxm.hasMatch() )
   {
-    flags = rx.cap( 2 );
-    newFmt.remove( rx.pos( 2 ), flags.length() );
+    flags = rxm.captured( 2 );
+    newFmt.remove( rxm.capturedStart( 2 ), flags.length() );
   }
   return newFmt;
 }

@@ -58,7 +58,7 @@
 #include <QVariant>
 #include <QLayout>
 #include <QPainter>
-#include <QStyleOptionFrameV2>
+#include <QStyleOptionFrame>
 #pragma warning(pop)
 
 //! Constructor.
@@ -607,15 +607,15 @@ QString asiUI_Datum::DatumImpl<base_t>::GetFormatted(const bool theLongFmt)
     {
       case DDS_DicItem::Integer:
       {
-        QRegExp re("\\d*");  // a digit (\d), zero or more times (*)
-        if ( !re.exactMatch(aValue) )
+        QRegularExpression re("^\\d*$");  // a digit (\d), zero or more times (*)
+        if ( !re.match(aValue).hasMatch() )
           return "";
 
         return m_Fmt->Format(aValue.toInt(), theLongFmt);
       }
       case DDS_DicItem::Float:
       {
-        //QRegExp re("\\d*");  // a digit (\d), zero or more times (*)
+        //QRegularExpression re("\\d*");  // a digit (\d), zero or more times (*)
         //if ( !re.exactMatch(aValue) )
         //  return "";
 
@@ -818,7 +818,7 @@ asiUI_Datum::DoubleValidator::DoubleValidator(const QString& theFilter,
 //! \return status or validation result.
 QValidator::State asiUI_Datum::DoubleValidator::validate(QString& theInput, int& thePos) const
 {
-  //QRegExp re("\\d*");  // a digit (\d), zero or more times (*)
+  //QRegularExpression re("\\d*");  // a digit (\d), zero or more times (*)
   //if ( !re.exactMatch(theInput) )
   //  return Invalid;
 
@@ -832,12 +832,12 @@ QValidator::State asiUI_Datum::DoubleValidator::validate(QString& theInput, int&
     if ( !isConverted )
     {
       // check exponent limits
-      QChar aLowerExp = QLocale::c().exponential().toLower();
-      QChar aUpperExp = aLowerExp.toUpper();
+      QString aLowerExp = QLocale::c().exponential().toLower();
+      QString aUpperExp = aLowerExp.toUpper();
       QString aExpReg = QString("[%1%2][+-]{0,1}([0-9]*)$").arg(aLowerExp).arg(aUpperExp);
-      QRegExp aExp(aExpReg);
-      aExp.indexIn(theInput);
-      int anExponent = aExp.cap(1).toInt();
+      QRegularExpression aExp(aExpReg);
+      QRegularExpressionMatch aExpMatch = aExp.match(theInput);
+      int anExponent = aExpMatch.captured(1).toInt();
       if (anExponent < DBL_MIN_10_EXP || anExponent > DBL_MAX_10_EXP)
       {
         aValueState = Invalid;
@@ -889,7 +889,7 @@ void asiUI_Datum::DoubleValidator::fixup(QString& theInput) const
     return;
   }
 
-  //QRegExp re("\\d*");  // a digit (\d), zero or more times (*)
+  //QRegularExpression re("\\d*");  // a digit (\d), zero or more times (*)
   //if ( !re.exactMatch(theInput) )
   //  return;
 
@@ -909,9 +909,9 @@ void asiUI_Datum::DoubleValidator::fixup(QString& theInput) const
 //! Construct exact reg exp validator for expression.
 //! \param theExp [in] the expression.
 //! \param theParent [in] the parent object.
-asiUI_Datum::ExactRegExpValidator::ExactRegExpValidator(const QRegExp& theExp,
+asiUI_Datum::ExactRegExpValidator::ExactRegExpValidator(const QRegularExpression& theExp,
                                                          QObject* theParent)
-: QRegExpValidator(theExp, theParent)
+: QRegularExpressionValidator(theExp, theParent)
 {
   //
 }
@@ -922,7 +922,7 @@ asiUI_Datum::ExactRegExpValidator::ExactRegExpValidator(const QRegExp& theExp,
 QValidator::State asiUI_Datum::ExactRegExpValidator::validate(QString& theInput,
                                                                int& thePos) const
 {
-  return QRegExpValidator::validate(theInput, thePos) == Acceptable ?
+  return QRegularExpressionValidator::validate(theInput, thePos) == Acceptable ?
     Acceptable : Invalid;
 }
 

@@ -450,19 +450,23 @@ set (sources_CPP_FILES
 set (utils_H_FILES
   utils/asiVisu_GeomUtils.h
   utils/asiVisu_Legend.h
+  utils/asiVisu_LineFeathering.h
   utils/asiVisu_MeshResultUtils.h
   utils/asiVisu_MeshUtils.h
   utils/asiVisu_Utils.h
   utils/asiVisu_WriteDomainSVG.h
+  utils/LinCheckOpenGlVersion.h
   utils/WinCheckOpenGlVersion.h
 )
 set (utils_CPP_FILES
   utils/asiVisu_GeomUtils.cpp
   utils/asiVisu_Legend.cpp
+  utils/asiVisu_LineFeathering.cpp
   utils/asiVisu_MeshResultUtils.cpp
   utils/asiVisu_MeshUtils.cpp
   utils/asiVisu_Utils.cpp
   utils/asiVisu_WriteDomainSVG.cpp
+  utils/LinCheckOpenGlVersion.cpp
   utils/WinCheckOpenGlVersion.cpp
 )
 
@@ -471,7 +475,6 @@ set (utils_CPP_FILES
 #------------------------------------------------------------------------------
 
 set (widgets_H_UI_FILES
-  widgets/asiVisu_QVTKWidget.h
 )
 set (widgets_H_FILES
   widgets/asiVisu_CameraInterpolator.h
@@ -479,7 +482,7 @@ set (widgets_H_FILES
   widgets/asiVisu_CameraOrientationWidget.h
   widgets/asiVisu_DistanceWidget.h
   widgets/asiVisu_PlaneWidget.h
-  widgets/asiVisu_QVTKPaintEngine.h
+  widgets/asiVisu_QVTKWidget.h
 )
 set (widgets_CPP_FILES
   widgets/asiVisu_CameraInterpolator.cpp
@@ -487,8 +490,6 @@ set (widgets_CPP_FILES
   widgets/asiVisu_CameraOrientationWidget.cpp
   widgets/asiVisu_DistanceWidget.cpp
   widgets/asiVisu_PlaneWidget.cpp
-  widgets/asiVisu_QVTKPaintEngine.cpp
-  widgets/asiVisu_QVTKWidget.cpp
 )
 
 #------------------------------------------------------------------------------
@@ -527,32 +528,32 @@ set (TBB_LIB_FILES
   tbb
 )
 #------------------------------------------------------------------------------
-set (VTK_LIB_FILES
-  vtkCommonCore-8.2
-  vtkCommonColor-8.2
-  vtkCommonDataModel-8.2
-  vtkCommonExecutionModel-8.2
-  vtkCommonMath-8.2
-  vtkCommonTransforms-8.2
-  vtkCommonMisc-8.2
-  vtkFiltersCore-8.2
-  vtkFiltersGeneral-8.2
-  vtkFiltersSources-8.2
-  vtkFiltersGeometry-8.2
-  vtkFiltersParallel-8.2
-  vtkFiltersExtraction-8.2
-  vtkFiltersModeling-8.2
-  vtkGUISupportQt-8.2
-  vtkIOCore-8.2
-  vtkIOImage-8.2
-  vtkImagingCore-8.2
-  vtkInteractionStyle-8.2
-  vtkInteractionWidgets-8.2
-  vtkRenderingAnnotation-8.2
-  vtkRenderingCore-8.2
-  vtkRenderingOpenGL2-8.2
-  vtkRenderingLabel-8.2
-  vtkRenderingFreeType-8.2
+find_package(VTK REQUIRED COMPONENTS 
+  CommonCore
+  CommonColor
+  CommonDataModel
+  CommonExecutionModel
+  CommonMath
+  CommonTransforms
+  CommonMisc
+  FiltersCore
+  FiltersGeneral
+  FiltersSources
+  FiltersGeometry
+  FiltersParallel
+  FiltersExtraction
+  FiltersModeling
+  GUISupportQt
+  IOCore
+  IOImage
+  ImagingCore
+  InteractionStyle
+  InteractionWidgets
+  RenderingAnnotation
+  RenderingCore
+  RenderingOpenGL2
+  RenderingLabel
+  RenderingFreeType
 )
 
 #------------------------------------------------------------------------------
@@ -633,7 +634,7 @@ foreach (FILE ${widgets_H_UI_FILES})
   set (src_files ${src_files} ${FILE})
   #
   unset (MOC_FILE)
-  qt5_wrap_cpp(MOC_FILE ${FILE})
+  qt_wrap_cpp(MOC_FILE ${FILE})
   message (STATUS "... Info: next MOC file ${MOC_FILE}")
   set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
   #
@@ -670,9 +671,7 @@ include_directories ( SYSTEM
                       ${asiAlgo_include_dir}
                       ${asiData_include_dir}
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
-                      ${3RDPARTY_EIGEN_DIR}
-                      ${3RDPARTY_vtk_INCLUDE_DIR}
-                      ${3RDPARTY_freetype_INCLUDE_DIR} )
+                      ${3RDPARTY_EIGEN_DIR} )
 
 if (USE_MOBIUS)
   include_directories(SYSTEM ${3RDPARTY_mobius_INCLUDE_DIR})
@@ -700,11 +699,7 @@ add_library (asiVisu SHARED
 
 target_link_libraries(asiVisu asiAlgo asiData)
 
-qt5_use_modules(asiVisu Core Widgets)
-#
-if (UNIX AND NOT APPLE)
-  qt5_use_modules(asiVisu X11Extras)
-endif()
+target_link_libraries(asiVisu Qt6::Core Qt6::Widgets Qt6::OpenGLWidgets)
 
 if (3RDPARTY_tbb_LIBRARY_DIR_DEBUG)
   link_directories(${3RDPARTY_tbb_LIBRARY_DIR_DEBUG})
@@ -727,23 +722,16 @@ foreach (LIB_FILE ${OCCT_LIB_FILES})
   endif()
 endforeach()
 
-foreach (LIB_FILE ${VTK_LIB_FILES})
-  if (WIN32)
-    set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-  else()
-    set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  endif()
+# Linkage will proceed with headers configuration as well.
+target_link_libraries(${PROJECT_NAME} ${VTK_LIBRARIES})
 
-  if (3RDPARTY_vtk_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-    target_link_libraries (asiVisu debug ${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-    target_link_libraries (asiVisu optimized ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-  else()
-    target_link_libraries (asiVisu ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-  endif()
-endforeach()
+# Auto initialization of objects factories.
+vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${VTK_LIBRARIES})
 
 if (WIN32)
   target_link_libraries(asiVisu opengl32)
+else()
+  target_link_libraries(asiVisu EGL GL)
 endif()
 
 #------------------------------------------------------------------------------

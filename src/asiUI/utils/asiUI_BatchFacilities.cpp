@@ -32,6 +32,7 @@
 
 // Win-specific, goes first
 #include <WinCheckOpenGlVersion.h>
+#include <LinCheckOpenGlVersion.h>
 
 // Own include
 #include <asiUI_BatchFacilities.h>
@@ -66,19 +67,24 @@ asiUI_BatchFacilities::asiUI_BatchFacilities(const bool initModel,
     {
       this->Model->Populate();
 
-#if defined WIN32
       if ( testOpenGl )
       {
+#if defined WIN32
         WinCheckOpenGlVersion checker( (HINSTANCE)::GetModuleHandle(NULL) );
+#else
+        LinCheckOpenGlVersion checker;
+#endif
+
+        this->GlVendor   = checker.vendor;
+        this->GlRenderer = checker.renderer;
 
         t_asciiString vendorStr( checker.vendor.c_str() );
         vendorStr.LowerCase();
         const bool isIntegratedGPU = (vendorStr.Search("intel") != -1);
 
-        // Make sure to disable shaders.
+        // Make sure to disable shaders on integrated GPUs.
         this->Model->GetPartNode()->SetRenderEdgesAsTubes(!isIntegratedGPU);
       }
-#endif
     }
     this->Model->EnableTransactions();
   }

@@ -74,7 +74,7 @@ QDS_IntegerValidator::~QDS_IntegerValidator()
   
   Perform standard check by QIntValidator::validate(). If returned state 
   is not \c QValidator::Invalid and filter is specified then perform validation
-  with filter by QRegExpValidator.
+  with filter by QRegularExpressionValidator.
 
   Returns \c QValidator::Invalid if input is invalid according to this validator's rules,
   \c QValidator::Intermediate if it is likely that a little more editing will make the
@@ -89,7 +89,7 @@ QValidator::State QDS_IntegerValidator::validate( QString& input, int& pos ) con
   State rgState = Acceptable;
   State ivState = QIntValidator::validate( input, pos );
   if ( ivState != Invalid && !myFilter.isEmpty() )
-    rgState = QRegExpValidator( QRegExp( myFilter ), 0 ).validate( input, pos );
+    rgState = QRegularExpressionValidator( QRegularExpression( myFilter ), 0 ).validate( input, pos );
 
   ivState = qMin( ivState, rgState );
 
@@ -146,7 +146,7 @@ QDS_DoubleValidator::~QDS_DoubleValidator()
   
   Perform standard check by QDoubleValidator::validate(). If returned state 
   is not \c QValidator::Invalid and filter is specified then perform validation
-  with filter by QRegExpValidator.
+  with filter by QRegularExpressionValidator.
 
   Returns \c QValidator::Invalid if input is invalid according to this validator's rules,
   \c QValidator::Intermediate if it is likely that a little more editing will make the
@@ -161,7 +161,7 @@ QValidator::State QDS_DoubleValidator::validate( QString& input, int& pos ) cons
   State rgState = Acceptable;
   State dvState = QDoubleValidator::validate( input, pos );
   if ( dvState != Invalid && !myFilter.isEmpty() )
-    rgState = QRegExpValidator( QRegExp( myFilter ), 0 ).validate( input, pos );
+    rgState = QRegularExpressionValidator( QRegularExpression( myFilter ), 0 ).validate( input, pos );
 
   dvState = qMin( dvState, rgState );
 
@@ -262,7 +262,7 @@ void QDS_StringValidator::setLength( const int l )
   Convert specified string to the upper/lower case if the format flags contains
   specificator 'u'/'l' correspondingly.  If valid string length is specified,
   then check given string length. If filter is specified, then perform also 
-  validation with filter by QRegExpValidator.
+  validation with filter by QRegularExpressionValidator.
 
   Returns \c QValidator::Invalid if input is invalid according to this validator's rules,
   \c QValidator::Intermediate if it is likely that a little more editing will make the
@@ -290,7 +290,7 @@ QValidator::State QDS_StringValidator::validate( QString& input, int& pos ) cons
       svState = Intermediate;
 
   if ( !myFilter.isEmpty() )
-    rgState = QRegExpValidator( QRegExp( myFilter ), 0 ).validate( input, pos );
+    rgState = QRegularExpressionValidator( QRegularExpression( myFilter ), 0 ).validate( input, pos );
 
   svState = qMin( svState, rgState );
 

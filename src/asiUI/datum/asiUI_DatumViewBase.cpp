@@ -711,7 +711,7 @@ void asiUI_DatumViewBase<ParentItemViewClass>::showStatusTip(const QModelIndex& 
 template <typename ParentItemViewClass>
 void asiUI_DatumViewBase<ParentItemViewClass>::hideStatusTip(const QModelIndex& asiUI_NotUsed(theIndex))
 {
-  QString aTip = QString::null;
+  QString aTip = QString();
   QStatusTipEvent aTipEvent(aTip);
   QApplication::sendEvent(this->parent(), &aTipEvent);
 }

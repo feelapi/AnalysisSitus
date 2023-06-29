@@ -49,7 +49,7 @@
 // Qt includes
 #pragma warning(push, 0)
 #include <QApplication>
-#include <QDesktopWidget>
+#include <QScreen>
 #include <QDialog>
 #include <QDir>
 #include <QDockWidget>
@@ -693,6 +693,8 @@ void exe_MainWindow::createDockWindows()
     pDockConsoleWindow->setAllowedAreas(Qt::AllDockWidgetAreas);
     //
     Widgets.wConsole = new asiUI_Console(cf->Interp, pDockLogWindow);
+    Widgets.wConsole->SetGpuInfo( QString::fromStdString(cf->GlVendor),
+                                  QString::fromStdString(cf->GlRenderer) );
     cf->Console      = Widgets.wConsole;
     //
     // Create container with toolbar for console.
@@ -707,7 +709,7 @@ void exe_MainWindow::createDockWindows()
     // Dump autoread button.
     const QIcon dumpAutoreadIcon   = QIcon(":icons/asitus/asitus_save_icon_16x16.svg");
     QAction*    dumpAutoreadAction = new QAction(dumpAutoreadIcon, tr("Dump &autoread"), pConsoleToolbar);
-    dumpAutoreadAction->setShortcut(Qt::CTRL + Qt::SHIFT + Qt::Key_S);
+    dumpAutoreadAction->setShortcut(QKeyCombination(Qt::CTRL | Qt::SHIFT, Qt::Key_S));
     dumpAutoreadAction->setStatusTip("Dump Active Script to autoread.log");
     //
     connect(dumpAutoreadAction, SIGNAL(triggered()), this, SLOT(onDumpAutoread()));
@@ -765,7 +767,7 @@ void exe_MainWindow::createToolbar()
   // Clear.
   const QIcon clearIcon   = QIcon(":icons/asitus/asitus_clear_icon_16x16.png");
   QAction*    clearAction = new QAction(clearIcon, tr("&Clear"), this);
-  clearAction->setShortcut(Qt::SHIFT + Qt::Key_Delete);
+  clearAction->setShortcut(QKeyCombination(Qt::SHIFT, Qt::Key_Delete));
   clearAction->setStatusTip("Clear");
   //
   connect( clearAction, SIGNAL( triggered() ), this, SLOT( onClear() ) );

@@ -85,6 +85,9 @@ public:
     OnLeftButtonDown();
 
   asiVisu_EXPORT virtual void
+    OnLeftButtonDoubleClick();
+
+  asiVisu_EXPORT virtual void
     OnLeftButtonUp();
 
   asiVisu_EXPORT virtual void

@@ -50,7 +50,7 @@
 #include <QListView>
 #include <QPainter>
 #include <QCompleter>
-#include <QRegExpValidator>
+#include <QRegularExpressionValidator>
 #include <QTimer>
 #include <QStyleOptionViewItem>
 #include <QToolButton>
@@ -189,7 +189,7 @@ QString asiUI_DatumPathItem::Browse()
       break;
     case DirPath :
       aDialog.setAcceptMode(QFileDialog::AcceptOpen);
-      aDialog.setFileMode(QFileDialog::DirectoryOnly);
+      aDialog.setFileMode(QFileDialog::Directory);
       break;
   }
 
@@ -314,7 +314,7 @@ QValidator* asiUI_DatumPathItem::PathEditImpl::validator(const bool theConsiderL
   }
 
   return new asiUI_Datum::ExactRegExpValidator(
-    QRegExp( "^([^:;<>\\\\/\\*\\?\\\"\\|]{1}|"
+    QRegularExpression( "^([^:;<>\\\\/\\*\\?\\\"\\|]{1}|"
              "([A-Z]:[\\\\/]|[\\\\/]{2})[^:;\\*\\?\\\"<>\\|]*|"
              "[^:;\\*\\?\\\"<>\\|]{2,})$|"
              "^$" ), (QObject*)this );

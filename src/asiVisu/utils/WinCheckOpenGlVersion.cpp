@@ -31,6 +31,8 @@
 // Own include
 #include "WinCheckOpenGlVersion.h"
 
+#include <iostream>
+
 #if defined WIN32
 
 typedef HGLRC (WINAPI * PFNWGLCREATECONTEXTATTRIBSARBPROC) (HDC hDC, HGLRC hShareContext, const int* attribList);
@@ -70,8 +72,8 @@ WinCheckOpenGlVersion::WinCheckOpenGlVersion( HINSTANCE hInst ) :
     0,
     0};
 
-  WNDCLASS wc = {0};
-  wc.lpfnWndProc = DefWindowProc;
+  WNDCLASSA wc = {0};
+  wc.lpfnWndProc = DefWindowProcA;
   wc.hInstance = hInstance;
   wc.hbrBackground = reinterpret_cast< HBRUSH >( COLOR_BACKGROUND );
   wc.lpszClassName = "oglversioncheck";
@@ -80,27 +82,23 @@ WinCheckOpenGlVersion::WinCheckOpenGlVersion( HINSTANCE hInst ) :
   // Unregister if this window class remains from the previous invocation
   // of the OpenGL version checker. If not, then `ERROR_CLASS_DOES_NOT_EXIST`
   // (1411) is issued legally.
-  if ( !UnregisterClass("oglversioncheck", this->hInstance) )
+  if ( !UnregisterClassA("oglversioncheck", this->hInstance) )
   {
     int errcode = GetLastError();
     std::cout << "[WinCheckOpenGlVersion] Last code: " << errcode << std::endl;
   }
 
-  if ( !RegisterClass( &wc ) )
+  if ( !RegisterClassA( &wc ) )
   {
     int errcode = GetLastError();
     std::cout << "[WinCheckOpenGlVersion] Last code: " << errcode << std::endl;
     return;
   }
-  HWND windowHandle = CreateWindow( wc.lpszClassName,
+  HWND windowHandle = CreateWindowA( wc.lpszClassName,
     "openglversioncheck",
     WS_OVERLAPPEDWINDOW,
-    0,
-    0,
-    640,
-    480,
-    0,
-    0,
+    0, 0, 640, 480,
+    0, 0,
     this->hInstance,
     0 );
 

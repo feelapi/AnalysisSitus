@@ -343,7 +343,7 @@ void asiUI_DialogJoinSurf::onApply()
     const TopTools_IndexedMapOfShape& allFaces = aag->GetMapOfFaces();
 
     // Read face indices.
-    QStringList fidList = m_widgets.pFaces->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList fidList = m_widgets.pFaces->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
     //
     for ( const auto& fidStr : fidList )
     {

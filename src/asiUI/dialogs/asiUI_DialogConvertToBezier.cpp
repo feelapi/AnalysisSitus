@@ -302,7 +302,7 @@ void asiUI_DialogConvertToBezier::onApply()
    *  Surface conversion.
    * ==================== */
 
-  QStringList fidList = m_widgets.pFaces->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+  QStringList fidList = m_widgets.pFaces->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
   //
   for ( const auto& fidStr : fidList )
   {
@@ -363,7 +363,7 @@ void asiUI_DialogConvertToBezier::onApply()
    *  Curve conversion.
    * ================== */
 
-  QStringList eidList = m_widgets.pEdges->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+  QStringList eidList = m_widgets.pEdges->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
   //
   for ( const auto& eidStr : eidList )
   {

@@ -97,13 +97,14 @@
 // Qt includes
 #pragma warning(push, 0)
 #include <QApplication>
-#include <QDesktopWidget>
+#include <QScreen>
 #pragma warning(pop)
 
 // VTK includes
 #pragma warning(push, 0)
 #include <vtkCamera.h>
 #include <vtkOpenGLRenderWindow.h>
+#include <QVTKOpenGLNativeWidget.h>
 #pragma warning(pop)
 
 // VTK init
@@ -122,14 +123,6 @@
 #include <QTextStream>
 #include <QTimer>
 #pragma warning(pop)
-
-// Activate object factories
-VTK_MODULE_INIT(vtkRenderingContextOpenGL2)
-VTK_MODULE_INIT(vtkRenderingOpenGL2)
-VTK_MODULE_INIT(vtkInteractionStyle)
-VTK_MODULE_INIT(vtkRenderingFreeType)
-VTK_MODULE_INIT(vtkIOExportOpenGL2)
-VTK_MODULE_INIT(vtkRenderingGL2PSOpenGL2)
 
 #define EXE_LOAD_MODULE(__cf, name) \
 { \
@@ -304,20 +297,9 @@ int main(int argc, char** argv)
   if ( !isBatch )
   {
     // Needed to ensure appropriate OpenGL context is created for VTK rendering.
-    QSurfaceFormat fmt;
-    fmt.setRenderableType(QSurfaceFormat::OpenGL);
-    fmt.setVersion(3, 2);
-    fmt.setProfile(QSurfaceFormat::CoreProfile);
-    fmt.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
-    fmt.setRedBufferSize(1);
-    fmt.setGreenBufferSize(1);
-    fmt.setBlueBufferSize(1);
-    fmt.setDepthBufferSize(1);
-    fmt.setStencilBufferSize(0);
-    fmt.setStereo(false);
-    fmt.setSamples( std::min(8, vtkOpenGLRenderWindow::GetGlobalMaximumNumberOfMultiSamples()) );
-    //
-    QSurfaceFormat::setDefaultFormat(fmt);
+    // QVTKOpenGLNativeWidget::defaultFormat() sets up a proper GL context that
+    // works on both X11 and Wayland.
+    QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
 
     // Prepare application.
     QApplication app(argc, argv);
@@ -364,7 +346,7 @@ int main(int argc, char** argv)
     QApplication::processEvents(QEventLoop::AllEvents, 10000);
 
     // Move to a handy position.
-    QRect screenGeometry = QApplication::desktop()->screenGeometry();
+    QRect screenGeometry = QApplication::primaryScreen()->geometry();
     const int center_x   = ( screenGeometry.width() - pMainWindow->width() ) / 2;
     const int center_y   = ( screenGeometry.height() - pMainWindow->height() ) / 2;
     //
@@ -488,7 +470,11 @@ int main(int argc, char** argv)
     std::cout << "Looking for plugins at "
               << pluginDirStr.ToCString() << "..." << std::endl;
     //
-    QStringList cmdLibs = pluginDir.entryList(QStringList() << "*.dll" << "*.so", QDir::Files);
+    #if defined _WIN32
+      QStringList cmdLibs = pluginDir.entryList(QStringList() << "*.dll", QDir::Files);
+    #else
+      QStringList cmdLibs = pluginDir.entryList(QStringList() << "*.so", QDir::Files);
+    #endif
     //
     foreach ( QString cmdLib, cmdLibs )
     {

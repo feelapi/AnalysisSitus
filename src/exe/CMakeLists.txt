@@ -63,40 +63,20 @@ set (OCCT_LIB_FILES
   TKXDEIGES
 )
 #------------------------------------------------------------------------------
-set (VTK_LIB_FILES
-  vtkChartsCore-8.2
-  vtkCommonCore-8.2
-  vtkCommonColor-8.2
-  vtkCommonDataModel-8.2
-  vtkCommonExecutionModel-8.2
-  vtkCommonMath-8.2
-  vtkCommonTransforms-8.2
-  vtkCommonMisc-8.2
-  vtkFiltersCore-8.2
-  vtkFiltersGeneral-8.2
-  vtkFiltersSources-8.2
-  vtkFiltersGeometry-8.2
-  vtkFiltersParallel-8.2
-  vtkFiltersExtraction-8.2
-  vtkFiltersModeling-8.2
-  vtkGUISupportQt-8.2
-  vtkInfovisLayout-8.2
-  vtkIOCore-8.2
-  vtkIOImage-8.2
-  vtkIOExportOpenGL2-8.2
-  vtkImagingCore-8.2
-  vtkInteractionStyle-8.2
-  vtkInteractionWidgets-8.2
-  vtkRenderingAnnotation-8.2
-  vtkRenderingContext2D-8.2
-  vtkRenderingContextOpenGL2-8.2
-  vtkRenderingCore-8.2
-  vtkRenderingFreeType-8.2
-  vtkRenderingOpenGL2-8.2
-  vtkRenderingGL2PSOpenGL2-8.2
-  vtkRenderingLabel-8.2
-  vtkViewsContext2D-8.2
-  vtkViewsInfovis-8.2
+find_package(VTK REQUIRED COMPONENTS 
+  CommonCore
+  CommonDataModel
+  ChartsCore
+  InfovisLayout
+  IOExport
+  IOExportGL2PS
+  RenderingOpenGL2
+  RenderingContextOpenGL2
+  RenderingGL2PSOpenGL2 
+  ViewsContext2D
+  ViewsCore
+  ViewsInfovis
+  RenderingContextOpenGL2 
 )
 
 #------------------------------------------------------------------------------
@@ -122,7 +102,7 @@ foreach (FILE ${ui_H_UI_FILES})
   set (src_files ${src_files} ${FILE})
   #
   unset (MOC_FILE)
-  qt5_wrap_cpp(MOC_FILE ${FILE})
+  qt_wrap_cpp(MOC_FILE ${FILE})
   message (STATUS "... Info: next MOC file ${MOC_FILE}")
   set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
   #
@@ -163,7 +143,6 @@ include_directories ( SYSTEM
                       ${asiTestEngine_include_dir}
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
                       ${3RDPARTY_EIGEN_DIR}
-                      ${3RDPARTY_vtk_INCLUDE_DIR}
                       ${3RDPARTY_tbb_INCLUDE_DIR} )
 
 if (USE_MOBIUS)
@@ -176,7 +155,7 @@ COPY_RESOURCES_TO_BINARY_DIRS(resources/asiExeDictionary.xml)
 # Qt resources
 #------------------------------------------------------------------------------
 
-qt5_add_resources(RCC_FILE resources/style.qrc)
+qt_add_resources(RCC_FILE resources/style.qrc)
 source_group ("Resources" FILES resources/style.qrc)
 source_group ("Generated" FILES "${RCC_FILE}")
 
@@ -213,7 +192,7 @@ configure_file(${CMAKE_SOURCE_DIR}/cmake/templates/exePROTOTYPE.vcxproj.user.in
 # Dependencies
 #------------------------------------------------------------------------------
 
-qt5_use_modules(asiExe Core Widgets)
+target_link_libraries(asiExe Qt6::Core Qt6::Widgets)
 
 target_link_libraries(asiExe asiTcl asiAlgo asiData asiVisu asiEngine asiTestEngine asiUI)
 
@@ -238,83 +217,40 @@ foreach (LIB_FILE ${OCCT_LIB_FILES})
   endif()
 endforeach()
 
-foreach (LIB_FILE ${VTK_LIB_FILES})
-  if (WIN32)
-    set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-  else()
-    set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  endif()
+## VTK
+# Linkage will proceed with headers configuration as well.
+target_link_libraries(${PROJECT_NAME} ${VTK_LIBRARIES})
 
-  if (3RDPARTY_vtk_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-    target_link_libraries (asiExe debug ${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-    target_link_libraries (asiExe optimized ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-  else()
-    target_link_libraries (asiExe ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-  endif()
-endforeach()
+# Auto initialization of objects factories.
+vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${VTK_LIBRARIES})
 
 #------------------------------------------------------------------------------
 # Installation of Analysis Situs as a software
 #------------------------------------------------------------------------------
 
 if (WIN32)
-  install (TARGETS asiExe CONFIGURATIONS Release        RUNTIME DESTINATION bin  LIBRARY DESTINATION bin  COMPONENT Runtime)
-  install (TARGETS asiExe CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini LIBRARY DESTINATION bini COMPONENT Runtime)
-  install (TARGETS asiExe CONFIGURATIONS Debug          RUNTIME DESTINATION bind LIBRARY DESTINATION bind COMPONENT Runtime)
+  install(TARGETS ${PROJECT_NAME}
+          RUNTIME DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+          LIBRARY DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+          COMPONENT Runtime)
 else()
-  install (FILES ${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bin/asiExe DESTINATION bin
-           CONFIGURATIONS Release
-           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                       GROUP_EXECUTE GROUP_READ
-                       WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bind/asiExe DESTINATION bind
-           CONFIGURATIONS Debug
-           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                       GROUP_EXECUTE GROUP_READ
-                       WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bini/asiExe DESTINATION bini
-           CONFIGURATIONS RelWithDebInfo
-           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                       GROUP_EXECUTE GROUP_READ
-                       WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExe.sh DESTINATION bin
-           CONFIGURATIONS Release
-           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                       GROUP_EXECUTE GROUP_READ
-                       WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExe.sh DESTINATION bini
-          CONFIGURATIONS RelWithDebInfo
+  install(FILES "${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>/asiExe"
+          DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-          GROUP_EXECUTE GROUP_READ
-          WORLD_EXECUTE WORLD_READ)
+                      GROUP_EXECUTE GROUP_READ
+                      WORLD_EXECUTE WORLD_READ)
 
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExe.sh DESTINATION bind
-          CONFIGURATIONS Debug
-          PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-          GROUP_EXECUTE GROUP_READ
-          WORLD_EXECUTE WORLD_READ)
+  install(FILES "${CMAKE_SOURCE_DIR}/asiExe.sh"
+          DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                      GROUP_READ GROUP_EXECUTE
+                      WORLD_READ WORLD_EXECUTE)
 
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExeOffscreen.sh DESTINATION bin
-           CONFIGURATIONS Release
-           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                       GROUP_EXECUTE GROUP_READ
-                       WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExeOffscreen.sh DESTINATION bini
-          CONFIGURATIONS RelWithDebInfo
-          PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-          GROUP_EXECUTE GROUP_READ
-          WORLD_EXECUTE WORLD_READ)
-
-  install (FILES ${CMAKE_SOURCE_DIR}/asiExeOffscreen.sh DESTINATION bind
-          CONFIGURATIONS Debug
-          PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
-          GROUP_EXECUTE GROUP_READ
-          WORLD_EXECUTE WORLD_READ)
+  install(FILES "${CMAKE_SOURCE_DIR}/asiExeOffscreen.sh"
+          DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                      GROUP_READ GROUP_EXECUTE
+                      WORLD_READ WORLD_EXECUTE)
 endif()
 
 install (FILES resources/asitus/icon.ico CONFIGURATIONS Release DESTINATION bin)
@@ -352,4 +288,27 @@ if (NOT WIN32)
              RENAME analysissitus.png
              DESTINATION share/icons/hicolor/256x256/apps)
   endif()
+
+  # On Wayland, GNOME resolves taskbar icons by matching the window's app_id
+  # to a .desktop file in standard XDG data directories. Symlink into
+  # ~/.local/share/ so the icon is found regardless of the install prefix.
+  install (CODE "
+    set (_xdg_data_home \"\$ENV{HOME}/.local/share\")
+    set (_src_desktop \"${INSTALL_DIR}/share/applications/analysissitus.desktop\")
+    set (_src_svg \"${INSTALL_DIR}/share/icons/hicolor/scalable/apps/analysissitus.svg\")
+    set (_src_png \"${INSTALL_DIR}/share/icons/hicolor/256x256/apps/analysissitus.png\")
+
+    file (MAKE_DIRECTORY \"\${_xdg_data_home}/applications\")
+    file (MAKE_DIRECTORY \"\${_xdg_data_home}/icons/hicolor/scalable/apps\")
+    file (MAKE_DIRECTORY \"\${_xdg_data_home}/icons/hicolor/256x256/apps\")
+
+    file (CREATE_LINK \"\${_src_desktop}\"
+          \"\${_xdg_data_home}/applications/analysissitus.desktop\" SYMBOLIC)
+    file (CREATE_LINK \"\${_src_svg}\"
+          \"\${_xdg_data_home}/icons/hicolor/scalable/apps/analysissitus.svg\" SYMBOLIC)
+    file (CREATE_LINK \"\${_src_png}\"
+          \"\${_xdg_data_home}/icons/hicolor/256x256/apps/analysissitus.png\" SYMBOLIC)
+
+    message (STATUS \"Symlinked desktop integration files into \${_xdg_data_home}\")
+  ")
 endif()

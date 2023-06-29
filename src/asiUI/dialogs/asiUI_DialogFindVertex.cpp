@@ -193,7 +193,7 @@ void asiUI_DialogFindVertex::onFind()
   }
   else
   {
-    QStringList vidList = m_widgets.pIndex->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList vidList = m_widgets.pIndex->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
 
     for ( const auto& vidStr : vidList )
     {

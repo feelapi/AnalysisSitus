@@ -319,7 +319,7 @@ void asiUI_ObjectBrowser::addChildren(const Handle(ActAPI_INode)& root_n,
 
   // Allow adding bad-formed Nodes, just mark them specifically.
   if ( !root_n->IsWellFormed() )
-    root_ui->setBackgroundColor(0, Qt::darkRed);
+    root_ui->setBackground(0, Qt::darkRed);
 
   // Loop over the children.
   for ( Handle(ActAPI_IChildIterator) cit = root_n->GetChildIterator(); cit->More(); cit->Next() )
@@ -1877,7 +1877,7 @@ bool asiUI_ObjectBrowser::selectedNode(Handle(ActAPI_INode)& Node,
     std::cout << "Error: selected Node is invalid" << std::endl;
 
     m_progress.SendLogMessage(LogWarn(Normal) << "Selected Node is invalid.");
-    pItem->setBackgroundColor(0, Qt::darkRed);
+    pItem->setBackground(0, Qt::darkRed);
     return false;
   }
 
@@ -1947,7 +1947,7 @@ bool asiUI_ObjectBrowser::
     if ( selected_n.IsNull() || !selected_n->IsWellFormed() )
     {
       m_progress.SendLogMessage(LogWarn(Normal) << "Selected Node is invalid");
-      item->setBackgroundColor(0, Qt::darkRed);
+      item->setBackground(0, Qt::darkRed);
       continue;
     }
 

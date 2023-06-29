@@ -51,7 +51,7 @@ asiUI_ParameterEditor::asiUI_ParameterEditor(const Handle(asiUI_WidgetFactory)& 
   m_pView = new asiUI_ParameterEditorView(factory, parent);
 
   QHBoxLayout* layout = new QHBoxLayout;
-  layout->setMargin(0);
+  layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(m_pView);
   //
   this->setLayout(layout);

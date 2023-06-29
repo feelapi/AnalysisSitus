@@ -25,7 +25,7 @@
 #include "QDS_Datum.h"
 
 #pragma warning(push, 0)
-#include <QTextCodec>
+#include <QStringDecoder>
 #pragma warning(pop)
 
 #include <DDS_DicItem.h>
@@ -48,11 +48,9 @@ QList<QDS_Datum*> QDS::_datumList;
 */
 QString QDS::toQString( const TCollection_AsciiString& src )
 {
-  QTextCodec* codec = QTextCodec::codecForLocale();
   QString res;
   if ( !src.IsEmpty() )
-    res = codec ? codec->toUnicode( (char*)src.ToCString(), src.Length() ) :
-                  QString( (char*)src.ToCString() );
+    res = QString::fromLocal8Bit( src.ToCString(), src.Length() );
   return res;
 }
 
@@ -105,14 +103,8 @@ TCollection_AsciiString QDS::toAsciiString( const QString& src )
   TCollection_AsciiString res;
   if ( src.toLatin1().constData() )
   {
-    QTextCodec* codec = QTextCodec::codecForLocale();
-    if ( codec )
-    {
-      QByteArray str = codec->fromUnicode( src );
-      res = TCollection_AsciiString( (Standard_CString)(const char*)str, str.size() );
-    }
-    else
-      res = TCollection_AsciiString( (char*)src.toLatin1().constData() );
+    QByteArray str = src.toLocal8Bit();
+    res = TCollection_AsciiString( (Standard_CString)(const char*)str, str.size() );
   }
   return res;
 }

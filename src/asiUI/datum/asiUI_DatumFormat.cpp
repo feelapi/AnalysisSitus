@@ -33,7 +33,7 @@
 
 // Qt includes
 #pragma warning(push, 0)
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QLocale>
 #include <QStringList>
 #pragma warning(pop)
@@ -46,15 +46,15 @@
 
 bool asiUI_DatumFormat::isFormatX(const QString& theFormat)
 {
-  const static QRegExp aFmtPattern("^%[0-9]+\\.?[0-9]*[xX][0-9]*$");
-  return aFmtPattern.exactMatch(theFormat);
+  const static QRegularExpression aFmtPattern("^%[0-9]+\\.?[0-9]*[xX][0-9]*$");
+  return aFmtPattern.match(theFormat).hasMatch();
 }
 
 //! Check whether the format string correspond to float-point formatting.
 //! \param theFormat [in] the format string.
 bool asiUI_DatumFormat::isFormatFloat(const QString& theFormat)
 {
-  return (theFormat.indexOf(QRegExp("[fegFEG]")) >= 0);
+  return (theFormat.indexOf(QRegularExpression("[fegFEG]")) >= 0);
 }
 
 //=============================================================================
@@ -92,7 +92,7 @@ public:
   //! \return formatted string.
   QString Format(const double theValue, const bool asiUI_NotUsed(theLongFmt)) const
   {
-    return QString().sprintf(m_Format.toStdString().c_str(), theValue);
+    return QString::asprintf(m_Format.toStdString().c_str(), theValue);
   }
 
   //! Format string value.
@@ -101,7 +101,7 @@ public:
   //! \return formatted string.
   QString Format(const int theValue, const bool asiUI_NotUsed(theLongFmt)) const
   {
-    return QString().sprintf(m_Format.toStdString().c_str(), theValue);
+    return QString::asprintf(m_Format.toStdString().c_str(), theValue);
   }
 
 private:
@@ -126,11 +126,11 @@ public:
   {
     m_LongFmt = m_ShortFmt = theFormat;
     int aSep  = theFormat.indexOf(".");
-    int aType = theFormat.indexOf(QRegExp("[fegFEG]"));
+    int aType = theFormat.indexOf(QRegularExpression("[fegFEG]"));
     int aSubStrLen = (aType - aSep - 1);
     if (aSep >= 0 && aType >= 0 && aSubStrLen > 0)
     {
-      //bool isFormatG = (theFormat.indexOf(QRegExp("[gG]")) >= 0);
+      //bool isFormatG = (theFormat.indexOf(QRegularExpression("[gG]")) >= 0);
       int aPrecision = ASI_DATUM_DOUBLE_PRECISION;
 
       m_LongFmt.replace( aSep + 1, aSubStrLen, QString::number(aPrecision) );
@@ -149,7 +149,10 @@ public:
       ? correctFormat(m_LongFmt, aLen).toLatin1()
       : correctFormat(m_ShortFmt, aLen).toLatin1();
 
-    QString aValue = QString().sprintf(aFmt.constData(), theValue.toUtf8().constData());
+#pragma warning (push)
+#pragma warning (disable: 4840)
+    QString aValue = QString::asprintf(aFmt.constData(), theValue);
+#pragma warning (pop)
     return theLongFmt ? truncate(aValue, ASI_DATUM_DOUBLE_PRECISION) : aValue;
   }
 
@@ -166,7 +169,7 @@ public:
       ? correctFormat(m_LongFmt, aLen).toLatin1()
       : correctFormat(m_ShortFmt, aLen).toLatin1();
 
-    QString aValue = QString().sprintf(aFmt.constData(), theValue);
+    QString aValue = QString::asprintf(aFmt.constData(), theValue);
     return theLongFmt ? truncate(aValue, ASI_DATUM_DOUBLE_PRECISION) : aValue;
   }
 
@@ -183,7 +186,7 @@ public:
       ? correctFormat(m_LongFmt, aLen).toLatin1()
       : correctFormat(m_ShortFmt, aLen).toLatin1();
 
-    QString aValue = QString().sprintf(aFmt.constData(), theValue);
+    QString aValue = QString::asprintf(aFmt.constData(), theValue);
     return theLongFmt ? truncate(aValue, ASI_DATUM_DOUBLE_PRECISION) : aValue;
   }
 
@@ -194,8 +197,8 @@ protected:
   //! \param theDigits [in] the number of digits in value string.
   QString truncate(const QString& theValue, const int theDigits) const
   {
-    QChar aExponentChar = QLocale::c().exponential();
-    QChar aDecimalChar  = QLocale::c().decimalPoint();
+    QString aExponentChar = QLocale::c().exponential();
+    QString aDecimalChar = QLocale::c().decimalPoint();
 
     // truncate to
     QStringList aSplitAtExp = theValue.split(aExponentChar);
@@ -242,7 +245,7 @@ protected:
   {
     QString aFormat = theFmt;
     int aSep  = aFormat.indexOf(".");
-    int aType = aFormat.indexOf(QRegExp("[fF]"));
+    int aType = aFormat.indexOf(QRegularExpression("[fF]"));
     int aSubStrLen = (aType - aSep - 1);
 
     QString aFmtPrec = aFormat.split('.').last().left(aSubStrLen);
@@ -291,17 +294,17 @@ public:
   //! \param theFormat [in] the used format.
   FmtAsiX(const QString& theFormat) : asiUI_DatumFormat()
   {
-    const static QRegExp aOrdMatch("^%(\\d+)");
-    const static QRegExp aDecMatch("\\.(\\d+)[xX]");
-    const static QRegExp aStepMatch("[xX](\\d*)$");
+    const static QRegularExpression aOrdMatch("^%(\\d+)");
+    const static QRegularExpression aDecMatch("\\.(\\d+)[xX]");
+    const static QRegularExpression aStepMatch("[xX](\\d*)$");
 
-    aOrdMatch.indexIn(theFormat);
-    aDecMatch.indexIn(theFormat);
-    aStepMatch.indexIn(theFormat);
+    QRegularExpressionMatch ordM  = aOrdMatch.match(theFormat);
+    QRegularExpressionMatch decM  = aDecMatch.match(theFormat);
+    QRegularExpressionMatch stepM = aStepMatch.match(theFormat);
 
-    m_iOrder    = qMax( 1, aOrdMatch.cap(1).toInt() );
-    m_iDecimals = qMax( 1, aDecMatch.cap(1).toInt() );
-    m_iExpStep  = qMax( 1, aStepMatch.cap(1).toInt() );
+    m_iOrder    = qMax( 1, ordM.captured(1).toInt() );
+    m_iDecimals = qMax( 1, decM.captured(1).toInt() );
+    m_iExpStep  = qMax( 1, stepM.captured(1).toInt() );
     m_bLower    = (theFormat.indexOf("x") >= 0);
   }
 
@@ -418,7 +421,7 @@ protected:
     removeTrailingZeroes (aDigits, aKeepSignificant);
 
     QLocale aCLocale = QLocale::c();
-    QChar aDecimalChar = aCLocale.decimalPoint();
+    QString aDecimalChar = aCLocale.decimalPoint();
 
     // add decimal point
     if (aPointPos <= 0)
@@ -435,9 +438,9 @@ protected:
 
     // add exponent
     QString aPrintStr;
-    QChar aExpChar = aCLocale.exponential();
+    QString aExpChar = aCLocale.exponential();
     aDigits.append( m_bLower ? aExpChar.toLower() : aExpChar.toUpper() );
-    aDigits.append( aPrintStr.sprintf("%+i", aFormatExp) );
+    aDigits.append( aPrintStr = QString::asprintf("%+i", aFormatExp) );
     if (aSign > 0)
     {
       aDigits.prepend( aCLocale.negativeSign() );

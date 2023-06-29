@@ -423,7 +423,7 @@ void asiUI_IV::ADD_LEGEND(const char*  pText,
   textActor->GetTextProperty()->SetFontSize(fontSize);
   textActor->GetTextProperty()->SetColor(fred, fgreen, fblue);
   //
-  m_prsMgr3d->GetRenderer()->AddActor2D(textActor);
+  m_prsMgr3d->GetRenderer()->AddActor(textActor);
 
   // Increment position for the next potential legend item.
   yShift += (fontSize + 4);

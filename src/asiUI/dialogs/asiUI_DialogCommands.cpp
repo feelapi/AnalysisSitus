@@ -369,7 +369,7 @@ void findMatchedIndices(const QString matchedValue,
                                 Qt::DisplayRole,
                                 value,
                                 -1,
-                                Qt::MatchRegExp | Qt::MatchWrap | Qt::MatchRecursive);
+                                Qt::MatchRegularExpression | Qt::MatchWrap | Qt::MatchRecursive);
 }
 
 //-----------------------------------------------------------------------------

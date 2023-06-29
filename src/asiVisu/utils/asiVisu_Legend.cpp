@@ -120,7 +120,7 @@ void asiVisu_Legend::AddToRenderer(vtkRenderer* renderer)
   buildActors(renderer);
 
   for ( auto& actor : m_allActors )
-    renderer->AddActor2D(actor);
+    renderer->AddActor(actor);
 
   m_pRenderer   = renderer;
   m_bIsRendered = true;
@@ -139,7 +139,7 @@ void asiVisu_Legend::RemoveFromRenderer()
     return;
 
   for ( auto& actor : m_allActors )
-    m_pRenderer->RemoveActor2D(actor);
+    m_pRenderer->RemoveActor(actor);
 
   clearActors();
   m_pRenderer   = nullptr;

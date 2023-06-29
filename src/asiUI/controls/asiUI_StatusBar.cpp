@@ -76,7 +76,7 @@ asiUI_StatusBar::asiUI_StatusBar(QWidget* parent) : QStatusBar(parent)
                                               QSizePolicy::Expanding) );
 
   // Message placeholder
-  m_pMessage->setMargin(0);
+  m_pMessage->setContentsMargins(0, 0, 0, 0);
   m_pMessage->setContentsMargins(5, 0, 5, 0);
   m_pMessage->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
   m_pMessage->setSizePolicy( QSizePolicy(QSizePolicy::Expanding,
@@ -90,7 +90,7 @@ asiUI_StatusBar::asiUI_StatusBar(QWidget* parent) : QStatusBar(parent)
 
   // Configure layout
   QHBoxLayout* lay = new QHBoxLayout();
-  lay->setMargin(2);
+  lay->setContentsMargins(2, 2, 2, 2);
   lay->setSpacing(3);
   lay->addWidget(m_pProgressBar, 10, Qt::AlignVCenter);
   lay->addWidget(m_pCancelButton, 0, Qt::AlignVCenter);

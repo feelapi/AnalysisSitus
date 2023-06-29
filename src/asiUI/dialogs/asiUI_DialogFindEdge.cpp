@@ -193,7 +193,7 @@ void asiUI_DialogFindEdge::onFind()
   }
   else
   {
-    QStringList eidList = m_widgets.pIndex->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList eidList = m_widgets.pIndex->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
 
     for ( const auto& eidStr : eidList )
     {

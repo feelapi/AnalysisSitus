@@ -1103,23 +1103,23 @@ void asiUI_DatumViewSelectionModel::select(const Qt::Orientation theHeader,
   {
     m_onlySelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     m_interSelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] + 
         m_titlesIntersection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
   }
   else
   {
     m_onlySelectionVer = 
       ( m_titlesSelection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_interSelectionVer = 
       ( m_titlesSelection[Qt::Vertical] + 
         m_titlesIntersection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
   }
 
   emitSelectionChanged( theHeader, HeaderSelection(theHeader), aBefore );
@@ -1154,21 +1154,21 @@ void asiUI_DatumViewSelectionModel::select(const QModelIndex& theIndex, QItemSel
   {
     m_onlySelectionVer = 
       ( m_titlesSelection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_interSelectionVer = 
       ( m_titlesSelection[Qt::Vertical] + 
         m_titlesIntersection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_onlySelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     m_interSelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] + 
         m_titlesIntersection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     emitSelectionChanged( Qt::Horizontal, HeaderSelection(Qt::Horizontal), aHorLast );
     emitSelectionChanged( Qt::Vertical, HeaderSelection(Qt::Vertical), aVerLast );
@@ -1205,21 +1205,21 @@ void asiUI_DatumViewSelectionModel::select(const QItemSelection& theSelection, Q
   {
     m_onlySelectionVer = 
       ( m_titlesSelection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_interSelectionVer = 
       ( m_titlesSelection[Qt::Vertical] + 
         m_titlesIntersection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_onlySelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     m_interSelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] + 
         m_titlesIntersection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     emitSelectionChanged( Qt::Horizontal, HeaderSelection(Qt::Horizontal), aHorLast );
     emitSelectionChanged( Qt::Vertical, HeaderSelection(Qt::Vertical), aVerLast );
@@ -1237,21 +1237,21 @@ void asiUI_DatumViewSelectionModel::clear()
 
   m_onlySelectionVer = 
     ( m_titlesSelection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_interSelectionVer = 
     ( m_titlesSelection[Qt::Vertical] + 
       m_titlesIntersection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_onlySelectionHor = 
     ( m_titlesSelection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   m_interSelectionHor = 
     ( m_titlesSelection[Qt::Horizontal] + 
       m_titlesIntersection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   emitSelectionChanged( Qt::Horizontal, asiUI_HeaderIndexList(), aHorLast );
   emitSelectionChanged( Qt::Vertical, asiUI_HeaderIndexList(), aVerLast );
@@ -1270,21 +1270,21 @@ void asiUI_DatumViewSelectionModel::reset()
 
   m_onlySelectionVer = 
     ( m_titlesSelection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_interSelectionVer = 
     ( m_titlesSelection[Qt::Vertical] + 
       m_titlesIntersection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_onlySelectionHor = 
     ( m_titlesSelection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   m_interSelectionHor = 
     ( m_titlesSelection[Qt::Horizontal] + 
       m_titlesIntersection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   emitSelectionChanged( Qt::Horizontal, asiUI_HeaderIndexList(), aHorLast );
   emitSelectionChanged( Qt::Vertical, asiUI_HeaderIndexList(), aVerLast );
@@ -1300,8 +1300,8 @@ void asiUI_DatumViewSelectionModel::emitSelectionChanged(const Qt::Orientation t
                                                           const asiUI_HeaderIndexList& theSelection,
                                                           const asiUI_HeaderIndexList& theOldSelection)
 {
-  asiUI_HeaderIndexSet aCurrSet = theSelection.toSet();
-  asiUI_HeaderIndexSet aPrevSet = theOldSelection.toSet();
+  asiUI_HeaderIndexSet aCurrSet = asiUI_HeaderIndexSet(theSelection.begin(), theSelection.end());
+  asiUI_HeaderIndexSet aPrevSet = asiUI_HeaderIndexSet(theOldSelection.begin(), theOldSelection.end());
 
   if ( aCurrSet == aPrevSet )
   {
@@ -1311,7 +1311,7 @@ void asiUI_DatumViewSelectionModel::emitSelectionChanged(const Qt::Orientation t
   asiUI_HeaderIndexSet aDeselected = aPrevSet.subtract(aCurrSet);
   asiUI_HeaderIndexSet aSelected   = aCurrSet.subtract(aPrevSet);
 
-  emit selectionChanged( theHeader, aSelected.toList(), aDeselected.toList() );
+  emit selectionChanged( theHeader, aSelected.values(), aDeselected.values() );
 }
 
 //! Return all of the indexes associated with the passed section.
@@ -1388,12 +1388,12 @@ void asiUI_DatumViewSelectionModel::OnSelectionChanged(const QItemSelection& the
 
     m_onlySelectionVer = 
       ( m_titlesSelection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     m_interSelectionVer = 
       ( m_titlesSelection[Qt::Vertical] + 
         m_titlesIntersection[Qt::Vertical] +
-        m_bandsSelection[Qt::Vertical] ).toList();
+        m_bandsSelection[Qt::Vertical] ).values();
 
     emitSelectionChanged(Qt::Vertical, HeaderSelection(Qt::Vertical), aBefore);
   }
@@ -1406,12 +1406,12 @@ void asiUI_DatumViewSelectionModel::OnSelectionChanged(const QItemSelection& the
 
     m_onlySelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     m_interSelectionHor = 
       ( m_titlesSelection[Qt::Horizontal] + 
         m_titlesIntersection[Qt::Horizontal] +
-        m_bandsSelection[Qt::Horizontal] ).toList();
+        m_bandsSelection[Qt::Horizontal] ).values();
 
     emitSelectionChanged(Qt::Horizontal, HeaderSelection(Qt::Horizontal), aBefore);
   }
@@ -1603,12 +1603,12 @@ void asiUI_DatumViewSelectionModel::OnRowsInserted(const QModelIndex& theParent,
 
   m_onlySelectionVer = 
     ( m_titlesSelection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_interSelectionVer = 
     ( m_titlesSelection[Qt::Vertical] + 
       m_titlesIntersection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 }
 
 //! Synchronize header selection state when the rows are removed from the model.
@@ -1638,12 +1638,12 @@ void asiUI_DatumViewSelectionModel::OnRowsRemoved(const QModelIndex& theParent, 
 
   m_onlySelectionVer = 
     ( m_titlesSelection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 
   m_interSelectionVer =
     ( m_titlesSelection[Qt::Vertical] + 
       m_titlesIntersection[Qt::Vertical] +
-      m_bandsSelection[Qt::Vertical] ).toList();
+      m_bandsSelection[Qt::Vertical] ).values();
 }
 
 //! Synchronize header selection state when the new columns are inserted to the model.
@@ -1678,12 +1678,12 @@ void asiUI_DatumViewSelectionModel::OnColumnsInserted(const QModelIndex& thePare
 
   m_onlySelectionHor =
     ( m_titlesSelection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   m_interSelectionHor =
     ( m_titlesSelection[Qt::Horizontal] + 
       m_titlesIntersection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 }
 
 //! Synchronize header selection state when the columns are removed from the model.
@@ -1713,10 +1713,10 @@ void asiUI_DatumViewSelectionModel::OnColumnsRemoved(const QModelIndex& theParen
 
   m_onlySelectionHor =
     ( m_titlesSelection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 
   m_interSelectionHor =
     ( m_titlesSelection[Qt::Horizontal] + 
       m_titlesIntersection[Qt::Horizontal] +
-      m_bandsSelection[Qt::Horizontal] ).toList();
+      m_bandsSelection[Qt::Horizontal] ).values();
 }

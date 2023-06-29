@@ -60,7 +60,7 @@ QtxColorButton::QtxColorButton( QWidget* parent )
 
   QMenu* pm = new QMenu( this );
   QGridLayout* grid = new QGridLayout( pm );
-  grid->setMargin( 5 );
+  grid->setContentsMargins(5, 5, 5, 5);
   grid->setSpacing( 0 );
 
   QList<QColor> cList = colorsList();

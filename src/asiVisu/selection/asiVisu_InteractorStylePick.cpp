@@ -260,20 +260,25 @@ void asiVisu_InteractorStylePick::OnLeftButtonDown()
   if ( this->CurrentRenderer == nullptr )
     return;
 
-  // Check if this is a double-click
-  int repeatCount = this->Interactor->GetRepeatCount();
-  if ( repeatCount > 0 )
-  {
-    m_bIsDoubleClick = true;
-    this->InvokeEvent(EVENT_DOUBLE_CLICK, nullptr);
-  }
-
   m_bIsLeftButtonDown = true;
 
   m_PickedPos[0] = this->Interactor->GetEventPosition()[0];
   m_PickedPos[1] = this->Interactor->GetEventPosition()[1];
 
   this->StartRotate();
+}
+
+//! Callback for "Left Button Double Click" event.
+void asiVisu_InteractorStylePick::OnLeftButtonDoubleClick()
+{
+  this->FindPokedRenderer(this->Interactor->GetEventPosition()[0],
+                          this->Interactor->GetEventPosition()[1]);
+
+  if ( this->CurrentRenderer == nullptr )
+    return;
+
+  m_bIsDoubleClick = true;
+  this->InvokeEvent(EVENT_DOUBLE_CLICK, nullptr);
 }
 
 //! Callback for "Left Button Up" event.

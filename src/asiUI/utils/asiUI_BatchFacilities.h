@@ -55,11 +55,13 @@ public:
 
 public:
 
-  Handle(asiEngine_Model) Model;    //!< Data Model instance.
-  Handle(asiTcl_Interp)   Interp;   //!< Tcl interpreter.
-  Handle(ActAPI_ILogger)  Logger;   //!< Logger.
-  ActAPI_ProgressEntry    Progress; //!< Progress notifier.
-  ActAPI_PlotterEntry     Plotter;  //!< Imperative plotter.
+  Handle(asiEngine_Model) Model;     //!< Data Model instance.
+  Handle(asiTcl_Interp)   Interp;    //!< Tcl interpreter.
+  Handle(ActAPI_ILogger)  Logger;    //!< Logger.
+  ActAPI_ProgressEntry    Progress;  //!< Progress notifier.
+  ActAPI_PlotterEntry     Plotter;   //!< Imperative plotter.
+  std::string             GlVendor;  //!< OpenGL vendor string.
+  std::string             GlRenderer; //!< OpenGL renderer string.
 
 public:
 

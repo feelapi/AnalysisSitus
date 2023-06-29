@@ -45,15 +45,15 @@ message (STATUS "... Mobius Debug Binary  dirs: ${3RDPARTY_mobius_DLL_DIR_DEBUG}
 # Installation
 #--------------------------------------------------------------------------
 
-set (LIBS
-  mobiusCore
-  mobiusBSpl
-  mobiusPoly
-  mobiusGeom
-  mobiusCascade
-  mobiusNest
-)
-
 if (NOT BUILD_ALGO_ONLY)
+  set (LIBS
+    mobiusCore
+    mobiusBSpl
+    mobiusPoly
+    mobiusGeom
+    mobiusCascade
+    mobiusNest
+  )
+
   ASITUS_INSTALL_3RDPARTY (LIBS "mobius")
 endif()

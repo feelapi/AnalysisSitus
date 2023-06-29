@@ -37,6 +37,7 @@
 // Qt includes
 #pragma warning(push, 0)
 #include <QImage>
+#include <QRegularExpression>
 #pragma warning(pop)
 
 // VTK includes
@@ -1076,11 +1077,12 @@ ActAPI_Color asiVisu_Utils::StringToColor(const std::string& string)
   int value = (int) qstr.toInt(&isOk);
   if ( !isOk )
   {
-    QRegExp rx("^\\#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$");
+    QRegularExpression rx("^\\#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$");
+    QRegularExpressionMatch m = rx.match(qstr);
     //
-    if ( rx.indexIn(qstr) != -1 )
+    if ( m.hasMatch() )
     {
-      QString match = rx.cap(1);
+      QString match = m.captured(1);
       value = (int) match.toInt(&isOk, 16);
     }
   }

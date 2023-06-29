@@ -85,7 +85,8 @@ namespace asiTcl
  */
 
 static int ConsoleClose(ClientData instanceData,
-                        Tcl_Interp* interp);
+                        Tcl_Interp* interp,
+                        int         flags);
 
 static int ConsoleHandle(ClientData  instanceData,
                          int         direction,
@@ -107,7 +108,7 @@ static void	ConsoleWatch(ClientData instanceData,
 static const Tcl_ChannelType consoleChannelType = {
     "console",              /* Type name. */
     TCL_CHANNEL_VERSION_5,  /* v5 channel */
-    ConsoleClose,           /* Close proc. */
+    nullptr,                /* Close proc (deprecated). */
     ConsoleInput,           /* Input proc. */
     ConsoleOutput,          /* Output proc. */
     nullptr,                /* Seek proc. */
@@ -115,7 +116,7 @@ static const Tcl_ChannelType consoleChannelType = {
     nullptr,                /* Get option proc. */
     ConsoleWatch,           /* Watch for events on console. */
     ConsoleHandle,          /* Get a handle from the device. */
-    nullptr,                /* close2proc. */
+    ConsoleClose,           /* close2proc. */
     nullptr,                /* Always non-blocking.*/
     nullptr,                /* flush proc. */
     nullptr,                /* handler proc. */
@@ -232,7 +233,8 @@ static int ConsoleInput(ClientData asiTcl_NotUsed(instanceData), /* Unused. */
  */
 
 static int ConsoleClose(ClientData  instanceData,
-                        Tcl_Interp* asiTcl_NotUsed(interp))
+                        Tcl_Interp* asiTcl_NotUsed(interp),
+                        int         asiTcl_NotUsed(flags))
 {
   ChannelData *data = (ChannelData*) instanceData;
   ConsoleInfo *info = data->info;

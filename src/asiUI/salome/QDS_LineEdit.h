@@ -80,7 +80,7 @@ public:
   virtual QSize minimumSizeHint() const
   {
     return QLineEdit::minimumSizeHint().
-      expandedTo( QSize( fontMetrics().width( "0" ) * myNumber, 0 ) );
+      expandedTo( QSize( fontMetrics().horizontalAdvance( "0" ) * myNumber, 0 ) );
   }
   
   virtual QSize sizeHint() const

@@ -49,7 +49,7 @@
 #include <QPainter>
 #include <QStylePainter>
 #include <QAbstractItemView>
-#include <QStyleOptionViewItemV4>
+#include <QStyleOptionViewItem>
 #include <QMargins>
 #pragma warning(pop)
 
@@ -148,7 +148,7 @@ QRect asiUI_DatumDelegate::checkBoxRect(const QStyleOptionViewItem& theOption,
   anOpt.rect = theBounding;
   QWidget* aWid = qobject_cast<QWidget*>( parent() );
   QStyle* aStyle = aWid ? aWid->style() : QApplication::style();
-  QRect aRect = aStyle->subElementRect(QStyle::SE_ViewItemCheckIndicator, &anOpt, aWid);
+  QRect aRect = aStyle->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &anOpt, aWid);
 
   aRect = QStyle::alignedRect( aOpt4.direction,
                                this->checkBoxAlignment(),
@@ -208,7 +208,7 @@ void asiUI_DatumDelegate::drawCheck(QPainter* thePainter,
       break;
   }
 
-  theStyle->drawPrimitive(QStyle::PE_IndicatorViewItemCheck, &aPaintOpt, thePainter);
+  theStyle->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &aPaintOpt, thePainter);
 }
 
 //! Draw background of the item according to its style and props.
@@ -305,9 +305,9 @@ void asiUI_DatumDelegate::paint(QPainter* thePainter,
       }
     }
 
-    aOpt4.features &= ~QStyleOptionViewItemV2::HasDecoration;
-    aOpt4.features &= ~QStyleOptionViewItemV2::HasCheckIndicator;
-    aOpt4.features &= ~QStyleOptionViewItemV2::HasDisplay;
+    aOpt4.features &= ~QStyleOptionViewItem::HasDecoration;
+    aOpt4.features &= ~QStyleOptionViewItem::HasCheckIndicator;
+    aOpt4.features &= ~QStyleOptionViewItem::HasDisplay;
     aOpt4.text = QString();
 
     QRect aCheckBoxRect = checkBoxRect(theOption, theOption.rect);
@@ -334,7 +334,7 @@ void asiUI_DatumDelegate::paint(QPainter* thePainter,
       aString = theIndex.data(Qt::EditRole).toString();
 
     QStringList aSeparatedList =
-      aString.split( QRegExp("(\\\\|/)") );
+      aString.split( QRegularExpression("(\\\\|/)") );
     QString aShortPath = aSeparatedList.last();
     aOpt4.text = aShortPath;
 

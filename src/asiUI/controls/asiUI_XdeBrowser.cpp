@@ -750,7 +750,7 @@ void asiUI_XdeBrowser::onSearchEntered()
 
   m_cf->Progress.SendLogMessage(LogInfo(Normal)
     << "Found %1 match(es) for the persistent ID; assembly item IDs:"
-    << items.length());
+    << (int) items.length());
 
   for ( int i = 0; i < items.length(); ++i )
   {

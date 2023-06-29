@@ -162,8 +162,10 @@ int asiVisu_ShapeDisplayModeFilter::RequestData(vtkInformation*        pInfo,
   }
   const vtkIdType numOfRemainingCells = cellIdsToPass->GetNumberOfIds();
 
-  // Allocate space for output data arrays
-  pOutputPolyData->Allocate( pInputPolyData, numOfRemainingCells );
+  // Allocate space for output data arrays. Use the simple Allocate() overload
+  // to ensure all cell arrays (verts, lines, polys, strips) are created,
+  // since the filtered subset may contain any combination of cell types.
+  pOutputPolyData->Allocate( numOfRemainingCells );
   pOutputPolyData->GetCellData()->AllocateArrays( pInputPolyData->GetCellData()->GetNumberOfArrays() );
 
   // Pass data arrays
@@ -214,8 +216,7 @@ int asiVisu_ShapeDisplayModeFilter::RequestData(vtkInformation*        pInfo,
     pOutputCellData->SetPedigreeIds(outPedigreeArr);
   }
 
-  //###################################
-  // Copy cells with ids from our list
+  // Copy cells with ids from our list.
   pOutputPolyData->CopyCells(pInputPolyData, cellIdsToPass);
 
 #if defined COUT_DEBUG

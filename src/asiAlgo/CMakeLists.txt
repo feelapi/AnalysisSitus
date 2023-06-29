@@ -864,26 +864,12 @@ if (USE_NETGEN)
 endif()
 #------------------------------------------------------------------------------
 if (NOT BUILD_ALGO_ONLY)
-  set (VTK_LIB_FILES
-    vtkCommonCore-8.2
-    vtkCommonDataModel-8.2
-    vtkCommonExecutionModel-8.2
-    vtkCommonMath-8.2
-    vtkCommonTransforms-8.2
-    vtkCommonMisc-8.2
-    vtkFiltersCore-8.2
-    vtkFiltersGeneral-8.2
-    vtkFiltersSources-8.2
-    vtkFiltersGeometry-8.2
-    vtkFiltersParallel-8.2
-    vtkFiltersExtraction-8.2
-    vtkFiltersModeling-8.2
-    vtkIOCore-8.2
-    vtkIOImage-8.2
-    vtkIOExport-8.2
-    vtkIOXML-8.2
-    vtkImagingCore-8.2
-    vtkInteractionStyle-8.2
+  find_package(VTK REQUIRED COMPONENTS 
+    CommonCore
+    CommonDataModel
+    CommonExecutionModel
+    FiltersCore
+    FiltersSources
   )
 endif()
 
@@ -1104,7 +1090,6 @@ include_directories ( SYSTEM
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
                       ${3RDPARTY_EIGEN_DIR}
                       ${3RDPARTY_rapidjson_DIR}
-                      ${3RDPARTY_vtk_INCLUDE_DIR}
                       ${3RDPARTY_tbb_INCLUDE_DIR} )
 
 if (USE_MOBIUS)
@@ -1220,20 +1205,11 @@ if (USE_NETGEN)
 endif()
 
 if (NOT BUILD_ALGO_ONLY)
-  foreach (LIB_FILE ${VTK_LIB_FILES})
-    if (WIN32)
-      set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-    else()
-      set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-    endif()
+  # Linkage will proceed with headers configuration as well.
+  target_link_libraries(${PROJECT_NAME} ${VTK_LIBRARIES})
 
-    if (3RDPARTY_vtk_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-      target_link_libraries (asiAlgo debug ${3RDPARTY_vtk_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-      target_link_libraries (asiAlgo optimized ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-    else()
-      target_link_libraries (asiAlgo ${3RDPARTY_vtk_LIBRARY_DIR}/${LIB_FILENAME})
-    endif()
-  endforeach()
+  # Auto initialization of objects factories.
+  vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${VTK_LIBRARIES})
 endif()
 
 #------------------------------------------------------------------------------
@@ -1277,7 +1253,7 @@ install (FILES ${appsurf_H_FILES}     DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${aux_H_FILES}         DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${blends_H_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${canrec_H_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${clipper_H_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
+install (FILES ${clipper_H_FILES}     DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${collision_H_FILES}   DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${dict_H_FILES}        DESTINATION ${SDK_INSTALL_SUBDIR}include)
 install (FILES ${dict_salome_H_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)

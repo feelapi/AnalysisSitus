@@ -28,6 +28,7 @@
 #include <vtkWidgetCallbackMapper.h>
 #include <vtkWidgetEvent.h>
 #include <vtkWidgetEventTranslator.h>
+#include <vtkEventData.h>
 
 vtkStandardNewMacro(asiVisu_DistanceWidget);
 
@@ -112,7 +113,7 @@ asiVisu_DistanceWidget::asiVisu_DistanceWidget()
 
 
   {
-    vtkNew<vtkEventDataButton3D> ed;
+    vtkNew<vtkEventDataDevice3D> ed;
     ed->SetDevice(vtkEventDataDevice::RightController);
     ed->SetInput(vtkEventDataDeviceInput::Trigger);
     ed->SetAction(vtkEventDataAction::Press);
@@ -122,7 +123,7 @@ asiVisu_DistanceWidget::asiVisu_DistanceWidget()
   }
 
   {
-    vtkNew<vtkEventDataButton3D> ed;
+    vtkNew<vtkEventDataDevice3D> ed;
     ed->SetDevice(vtkEventDataDevice::RightController);
     ed->SetInput(vtkEventDataDeviceInput::Trigger);
     ed->SetAction(vtkEventDataAction::Release);
@@ -132,7 +133,7 @@ asiVisu_DistanceWidget::asiVisu_DistanceWidget()
   }
 
   {
-    vtkNew<vtkEventDataMove3D> ed;
+    vtkNew<vtkEventDataDevice3D> ed;
     ed->SetDevice(vtkEventDataDevice::RightController);
     this->CallbackMapper->SetCallbackMethod(vtkCommand::Move3DEvent,
       ed, vtkWidgetEvent::Move3D,

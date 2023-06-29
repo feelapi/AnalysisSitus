@@ -141,7 +141,7 @@ class DFQThread
     cafBrowser = new CAFBrowserWidget();
 
     QVBoxLayout* theLayout = new QVBoxLayout( cafBrowser );
-    theLayout->setMargin(0);
+    theLayout->setContentsMargins(0, 0, 0, 0);
     theLayout->setSpacing(0);
 
     cafBrowser->setWindowTitle( QString( "Debug Browser 6.4" ) );

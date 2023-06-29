@@ -547,7 +547,7 @@ void asiUI_DialogBuildGordon::onApply()
     const TopTools_IndexedMapOfShape& allEdges = aag->RequestMapOfEdges();
 
     // Read profiles indices.
-    QStringList eidList = m_widgets.pProfiles->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList eidList = m_widgets.pProfiles->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
     //
     for ( const auto& eidStr : eidList )
     {
@@ -566,7 +566,7 @@ void asiUI_DialogBuildGordon::onApply()
     }
 
     // Read guides indices.
-    QStringList eidGList = m_widgets.pGuides->text().split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+    QStringList eidGList = m_widgets.pGuides->text().split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
     //
     for ( const auto& eidStr : eidGList )
     {

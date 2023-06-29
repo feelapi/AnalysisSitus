@@ -326,12 +326,12 @@ void asiUI_HeaderView::mouseMoveEvent(QMouseEvent* theEvent)
           }
         }
 
-        aSelection = ( aSelection.toSet() + aBands ).toList();
+        aSelection = ( asiUI_HeaderIndexSet(aSelection.begin(), aSelection.end()) + aBands ).values();
       }
 
       if ( ( theEvent->modifiers() & Qt::ControlModifier ) != 0 )
       {
-        aSelection += ( aSelection.toSet() + m_mouseCache.staticSelection.toSet() ).toList();
+        aSelection += ( asiUI_HeaderIndexSet(aSelection.begin(), aSelection.end()) + asiUI_HeaderIndexSet(m_mouseCache.staticSelection.begin(), m_mouseCache.staticSelection.end()) ).values();
       }
 
       aSelectionAPI->select( orientation(), aSelection, QItemSelectionModel::ClearAndSelect );
@@ -502,7 +502,7 @@ void asiUI_HeaderView::paintEvent(QPaintEvent* theEvent)
 
     QPainter aPainter( viewport() );
     QStyleOption aOpt;
-    aOpt.init(this);
+    aOpt.initFrom(this);
 
     if ( orientation() == Qt::Horizontal )
     {
@@ -657,8 +657,8 @@ asiUI_HeaderStyleOption
     aValueByRole[Qt::FontRole]             = model()->headerData( theIndex.GetSection(), aOrientation, Qt::FontRole );
     aValueByRole[Qt::DecorationRole]       = model()->headerData( theIndex.GetSection(), aOrientation, Qt::DecorationRole );
     aValueByRole[Qt::TextAlignmentRole]    = model()->headerData( theIndex.GetSection(), aOrientation, Qt::TextAlignmentRole );
-    aValueByRole[Qt::TextColorRole]        = model()->headerData( theIndex.GetSection(), aOrientation, Qt::TextColorRole );
-    aValueByRole[Qt::BackgroundColorRole]  = model()->headerData( theIndex.GetSection(), aOrientation, Qt::BackgroundColorRole );
+    aValueByRole[Qt::ForegroundRole]        = model()->headerData( theIndex.GetSection(), aOrientation, Qt::ForegroundRole );
+    aValueByRole[Qt::BackgroundRole]  = model()->headerData( theIndex.GetSection(), aOrientation, Qt::BackgroundRole );
     aValueByRole[HeaderViewRole_TextAngle] = model()->headerData( theIndex.GetSection(), aOrientation, HeaderViewRole_TextAngle );
   }
   else
@@ -667,8 +667,8 @@ asiUI_HeaderStyleOption
     aValueByRole[Qt::FontRole]             = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::FontRole );
     aValueByRole[Qt::DecorationRole]       = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::DecorationRole );
     aValueByRole[Qt::TextAlignmentRole]    = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::TextAlignmentRole );
-    aValueByRole[Qt::TextColorRole]        = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::TextColorRole );
-    aValueByRole[Qt::BackgroundColorRole]  = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::BackgroundColorRole );
+    aValueByRole[Qt::ForegroundRole]        = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::ForegroundRole );
+    aValueByRole[Qt::BackgroundRole]  = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, Qt::BackgroundRole );
     aValueByRole[HeaderViewRole_TextAngle] = aHeaderExtensionAPI->HeaderItemData( aOrientation, theIndex, HeaderViewRole_TextAngle );
   }
 
@@ -677,8 +677,8 @@ asiUI_HeaderStyleOption
   QVariant aFontHint        = aValueByRole[Qt::FontRole];
   QVariant anIconHint       = aValueByRole[Qt::DecorationRole];
   QVariant anAlignmentHint  = aValueByRole[Qt::TextAlignmentRole];
-  QVariant aTextColor       = aValueByRole[Qt::TextColorRole];
-  QVariant aBgColor         = aValueByRole[Qt::BackgroundColorRole];
+  QVariant aTextColor       = aValueByRole[Qt::ForegroundRole];
+  QVariant aBgColor         = aValueByRole[Qt::BackgroundRole];
   QVariant aCustomTextAngle = aValueByRole[HeaderViewRole_TextAngle];
 
   // Font property
@@ -765,7 +765,7 @@ asiUI_HeaderStyleOption
 
   if ( aBgColor.isValid() && aBgColor.canConvert<QColor>() )
   {
-    aStyleOption.palette.setColor( QPalette::Background, aTextColor.value<QColor>() );
+    aStyleOption.palette.setColor( QPalette::Window, aTextColor.value<QColor>() );
   }
 
   // ===============================================================================
@@ -1024,7 +1024,7 @@ QSize asiUI_HeaderView::sectionSizeFromContents(int theSection) const
   asiUI_HeaderIndex aSectionIndex = asiUI_HeaderIndex::UnitarySection(theSection);
   asiUI_HeaderIndexList aMeasureIndexes;
   aMeasureIndexes << aSectionIndex;
-  aMeasureIndexes << getHierarchyHeaders(theSection).toList();
+  aMeasureIndexes << getHierarchyHeaders(theSection).values();
 
   int aMeasureHeader = 0;
 
@@ -1177,8 +1177,8 @@ asiUI_HeaderIndex asiUI_HeaderView::sectionAt(const QPoint& theCursor) const
 
   asiUI_HeaderIndexList aCandidates;
   aCandidates << asiUI_HeaderIndex::UnitarySection(aLogicalIdx);
-  aCandidates << getHierarchyHeaders(aLogicalIdx).toList();
-  aCandidates << getBandHeaders(aLogicalIdx).toList();
+  aCandidates << getHierarchyHeaders(aLogicalIdx).values();
+  aCandidates << getBandHeaders(aLogicalIdx).values();
 
   asiUI_HeaderIndexList::iterator anIt = aCandidates.begin();
   for ( ; anIt != aCandidates.end(); ++anIt )
@@ -1219,8 +1219,8 @@ asiUI_HeaderIndexList asiUI_HeaderView::sectionsAt(const QRect& theRect) const
   {
     asiUI_HeaderIndexList aCandidates;
     aCandidates << asiUI_HeaderIndex::UnitarySection(aLogicalIdx);
-    aCandidates << getHierarchyHeaders(aLogicalIdx).toList();
-    aCandidates << getBandHeaders(aLogicalIdx).toList();
+    aCandidates << getHierarchyHeaders(aLogicalIdx).values();
+    aCandidates << getBandHeaders(aLogicalIdx).values();
 
     asiUI_HeaderIndexList::iterator anIt = aCandidates.begin();
     for ( ; anIt != aCandidates.end(); ++anIt )
@@ -1345,7 +1345,7 @@ void asiUI_HeaderView::updateSectionCache(const int theSection) const
   // measure section header size and its top level hierarchy neighbors
   asiUI_HeaderIndexList aMeasureIndexes;
   aMeasureIndexes << aSectionIndex;
-  aMeasureIndexes << getHierarchyHeaders(theSection).toList();
+  aMeasureIndexes << getHierarchyHeaders(theSection).values();
 
   int aMeasureHeader = 0;
 

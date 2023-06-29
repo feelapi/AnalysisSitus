@@ -189,7 +189,7 @@ asiUI_DialogBreakDownAssembly::asiUI_DialogBreakDownAssembly(ActAPI_ProgressEntr
 
   // Configure layout.
   QHBoxLayout* progressLayout = new QHBoxLayout();
-  progressLayout->setMargin(2);
+  progressLayout->setContentsMargins(2, 2, 2, 2);
   progressLayout->setSpacing(3);
   progressLayout->addWidget(m_widgets.pProgressBar, 10, Qt::AlignVCenter);
   progressLayout->addWidget(pCancelButton, 0, Qt::AlignVCenter);

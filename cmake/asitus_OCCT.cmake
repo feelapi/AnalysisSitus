@@ -37,46 +37,46 @@ set (OCCT_VERSION_PATCH "0")
 # Installation
 #--------------------------------------------------------------------------
 
-set (LIBS
-  TKBin
-  TKBinL
-  TKBinXCAF
-  TKBO
-  TKBool
-  TKBRep
-  TKCAF
-  TKCDF
-  TKernel
-  TKG2d
-  TKG3d
-  TKGeomAlgo
-  TKGeomBase
-  TKIGES
-  TKLCAF
-  TKMath
-  TKMesh
-  TKOffset
-  TKPrim
-  TKShHealing
-  TKSTEP
-  TKSTEP209
-  TKSTEPAttr
-  TKSTEPBase
-  TKTopAlgo
-  TKXSBase
-  TKHLR
-  TKFillet
-  TKSTL
-  TKXCAF
-  TKXDESTEP
-  TKXDEIGES
-  TKVCAF
-  TKV3d
-  TKOpenGl
-  TKService
-)
-
 if (NOT BUILD_ALGO_ONLY)
+  set (LIBS
+    TKBin
+    TKBinL
+    TKBinXCAF
+    TKBO
+    TKBool
+    TKBRep
+    TKCAF
+    TKCDF
+    TKernel
+    TKG2d
+    TKG3d
+    TKGeomAlgo
+    TKGeomBase
+    TKIGES
+    TKLCAF
+    TKMath
+    TKMesh
+    TKOffset
+    TKPrim
+    TKShHealing
+    TKSTEP
+    TKSTEP209
+    TKSTEPAttr
+    TKSTEPBase
+    TKTopAlgo
+    TKXSBase
+    TKHLR
+    TKFillet
+    TKSTL
+    TKXCAF
+    TKXDESTEP
+    TKXDEIGES
+    TKVCAF
+    TKV3d
+    TKOpenGl
+    TKService
+  )
+
   ASITUS_INSTALL_3RDPARTY (LIBS "OCCT" "" ".${OCCT_VERSION_MAJOR}")
   ASITUS_INSTALL_3RDPARTY (LIBS "OCCT" "" ".${OCCT_VERSION_MAJOR}.${OCCT_VERSION_MINOR}")
   ASITUS_INSTALL_3RDPARTY (LIBS "OCCT" "" ".${OCCT_VERSION_MAJOR}.${OCCT_VERSION_MINOR}.${OCCT_VERSION_PATCH}")

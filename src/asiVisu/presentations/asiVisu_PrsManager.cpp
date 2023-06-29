@@ -36,7 +36,6 @@
 #include <asiVisu_PartNodeInfo.h>
 #include <asiVisu_Prs.h>
 #include <asiVisu_Pipeline.h>
-#include <asiVisu_QVTKWidget.h>
 #include <asiVisu_Selection.h>
 
 // asiAlgo includes
@@ -44,10 +43,14 @@
 
 // VTK includes
 #pragma warning(push, 0)
+#include <vtkCallbackCommand.h>
 #include <vtkCamera.h>
 #include <vtkCellData.h>
 #include <vtkGenericOpenGLRenderWindow.h>
+#include <vtkOpenGLState.h>
+#include <vtkOpenGLRenderWindow.h>
 #include <vtkIdTypeArray.h>
+#include <vtkNew.h>
 #include <vtkInformation.h>
 #include <vtkObjectFactory.h>
 #include <vtkPNGWriter.h>
@@ -625,7 +628,7 @@ void asiVisu_PrsManager::RemoveAllOverlays()
   for ( auto& actor : m_overlayActors )
   {
     if ( m_renderer )
-      m_renderer->RemoveActor2D(actor);
+      m_renderer->RemoveActor(actor);
   }
   m_overlayActors.clear();
 }
@@ -1127,14 +1130,14 @@ void asiVisu_PrsManager::Initialize(QWidget* pWidget, const bool isOffscreen)
   if ( !isOffscreen )
   {
     // Initialize widget.
-    m_widget = new asiVisu_QVTKWidget(pWidget);
+    m_widget = new QVTKOpenGLNativeWidget(pWidget);
 
     // Initialize render window.
-    m_renderWindow = vtkSmartPointer<vtkRenderWindow>::New();
-    //
-    m_renderWindow->SetMultiSamples(8);
-    m_renderWindow->SetLineSmoothing(false);
-    m_widget->SetRenderWindow(m_renderWindow);
+    vtkNew<vtkGenericOpenGLRenderWindow> glRenWin;
+    glRenWin->SetMultiSamples(4);
+    glRenWin->SetAlphaBitPlanes(true);
+    m_widget->setRenderWindow(glRenWin);
+    m_renderWindow = glRenWin;
 
     // Initialize renderer.
     m_renderer = vtkSmartPointer<vtkRenderer>::New();
@@ -1142,8 +1145,21 @@ void asiVisu_PrsManager::Initialize(QWidget* pWidget, const bool isOffscreen)
     m_renderer->LightFollowCameraOn();
     m_renderer->TwoSidedLightingOff();
     m_renderer->SetBackground(0.15, 0.15, 0.15);
+    m_renderer->SetUseFXAA(true);
     //
     m_renderWindow->AddRenderer(m_renderer);
+
+    // Enable GL_SAMPLE_ALPHA_TO_COVERAGE for feathered line rendering.
+    vtkNew<vtkCallbackCommand> alphaToCovCb;
+    alphaToCovCb->SetCallback([](vtkObject* caller, unsigned long, void*, void*)
+    {
+      if ( auto* renWin = vtkOpenGLRenderWindow::SafeDownCast(
+               static_cast<vtkRenderer*>(caller)->GetRenderWindow()) )
+      {
+        renWin->GetState()->vtkglEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+      }
+    });
+    m_renderer->AddObserver(vtkCommand::StartEvent, alphaToCovCb);
 
     // Initialize Interactor Style instance for normal operation mode.
     m_interactorStyleTrackball = vtkSmartPointer<asiVisu_InteractorStylePick>::New();
@@ -1187,7 +1203,7 @@ void asiVisu_PrsManager::Initialize(QWidget* pWidget, const bool isOffscreen)
     // Render window.
     m_renderWindow = vtkSmartPointer<vtkRenderWindow>::New();
     m_renderWindow->SetOffScreenRendering(1);
-    m_renderWindow->SetMultiSamples(16);
+    m_renderWindow->SetMultiSamples(0);
     m_renderWindow->SetLineSmoothing(true);
     m_renderWindow->SetPolygonSmoothing(false);
     //
@@ -1216,7 +1232,7 @@ void asiVisu_PrsManager::InitializePickers(const Handle(ActAPI_INode)& node)
 
 //! Returns QVTK widget handled by Presentation Manager.
 //! \return QVTK widget.
-asiVisu_QVTKWidget* asiVisu_PrsManager::GetQVTKWidget() const
+QVTKOpenGLNativeWidget* asiVisu_PrsManager::GetQVTKWidget() const
 {
   return m_widget;
 }

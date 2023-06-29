@@ -40,11 +40,11 @@
 #include <QColor>
 #include <QMap>
 #include <QSize>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QString>
 #include <QWidget>
 #include <QLineEdit>
-#include <QRegExpValidator>
+#include <QRegularExpressionValidator>
 #pragma warning(pop)
 
 // QDS includes
@@ -355,13 +355,13 @@ private:
 //!
 //! RegExp validator for strict validation, without
 //! intermediate state.
-class asiUI_Datum::ExactRegExpValidator : public QRegExpValidator
+class asiUI_Datum::ExactRegExpValidator : public QRegularExpressionValidator
 {
   Q_OBJECT
 
 public:
 
-  ExactRegExpValidator(const QRegExp& theExp, QObject* theParent = 0);
+  ExactRegExpValidator(const QRegularExpression& theExp, QObject* theParent = 0);
 
   virtual State validate(QString& theInput, int& thePos) const;
 };

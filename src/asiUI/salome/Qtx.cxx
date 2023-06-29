@@ -28,16 +28,16 @@
 #pragma warning(push, 0)
 #include <QDir>
 #include <QMenu>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QBitmap>
 #include <QWidget>
 #include <QLayout>
 #include <QPainter>
-#include <QDirModel>
+#include <QFileSystemModel>
 #include <QFileInfo>
 #include <QCompleter>
 #include <QApplication>
-#include <QDesktopWidget>
+#include <QScreen>
 #include <QLinearGradient>
 #include <QRadialGradient>
 #include <QConicalGradient>
@@ -240,11 +240,11 @@ void Qtx::alignWidget( QWidget* src, const QWidget* ref, const int alignFlags )
     y = pos.y();
   }
 
-  QWidget* desk = QApplication::desktop();
-  if ( desk && x + srcWidth + border > desk->width() )
-    x = desk->width() - srcWidth - border;
-  if ( desk && y + srcHei + border > desk->height() )
-    y = desk->height() - srcHei - border;
+  QScreen* desk = QGuiApplication::primaryScreen();
+  if ( desk && x + srcWidth + border > desk->geometry().width() )
+    x = desk->geometry().width() - srcWidth - border;
+  if ( desk && y + srcHei + border > desk->geometry().height() )
+    y = desk->geometry().height() - srcHei - border;
 
   x = qMax( x, 0 );
   y = qMax( y, 0 );
@@ -621,16 +621,16 @@ QCompleter* Qtx::pathCompleter( const PathType type, const QString& filter )
   QStringList filterList = filter.split( ";;" );
   for ( QStringList::const_iterator it = filterList.begin(); it != filterList.end(); ++it )
   {
-    QRegExp rx( "[\\s\\w,;]*\\(?\\*\\.([\\w]+)\\)?[\\d\\s\\w]*" );
-    int index = 0;
-    while ( ( index = rx.indexIn( *it, index ) ) != -1 )
+    QRegularExpression rx( "[\\s\\w,;]*\\(?\\*\\.([\\w]+)\\)?[\\d\\s\\w]*" );
+    QRegularExpressionMatchIterator mit = rx.globalMatch( *it );
+    while ( mit.hasNext() )
     {
-      extList.append( QString( "*.%1" ).arg( rx.cap( 1 ) ) );
-      index += rx.matchedLength();
+      QRegularExpressionMatch m = mit.next();
+      extList.append( QString( "*.%1" ).arg( m.captured( 1 ) ) );
     }
   }
 
-  QDir::Filters filters = 0;
+  QDir::Filters filters;
   switch ( type )
   {
   case PT_OpenFile:
@@ -642,8 +642,11 @@ QCompleter* Qtx::pathCompleter( const PathType type, const QString& filter )
     break;
   }
 
-  QDirModel* dm = new QDirModel( extList, filters, QDir::Unsorted );
-  QCompleter* cmp = new QCompleter( dm, 0 );
+  QFileSystemModel* dm = new QFileSystemModel();
+  dm->setNameFilters( extList );
+  dm->setFilter( filters );
+  dm->setRootPath( QString() );
+  QCompleter* cmp = new QCompleter( dm, nullptr );
   dm->setParent( cmp );
 
   return cmp;
@@ -668,15 +671,15 @@ QString Qtx::findEnvVar( const QString& str, int& start, int& len )
   QString varName;
   len = 0;
 
-  QRegExp rx( "(^\\$\\{|[^\\$]\\$\\{)([a-zA-Z]+[a-zA-Z0-9_]*)(\\})|(^\\$\\(|[^\\$]\\$\\()([a-zA-Z]+[a-zA-Z0-9_]*)(\\))|(^\\$|[^\\$]\\$)([a-zA-Z]+[a-zA-Z0-9_]*)|(^%|[^%]%)([a-zA-Z]+[a-zA-Z0-9_]*)(%[^%]|%$)" );
+  QRegularExpression rx( "(^\\$\\{|[^\\$]\\$\\{)([a-zA-Z]+[a-zA-Z0-9_]*)(\\})|(^\\$\\(|[^\\$]\\$\\()([a-zA-Z]+[a-zA-Z0-9_]*)(\\))|(^\\$|[^\\$]\\$)([a-zA-Z]+[a-zA-Z0-9_]*)|(^%|[^%]%)([a-zA-Z]+[a-zA-Z0-9_]*)(%[^%]|%$)" );
 
-  int pos = rx.indexIn( str, start );
-  if ( pos != -1 )
+  QRegularExpressionMatch rxm = rx.match( str, start );
+  if ( rxm.hasMatch() )
   {
     int i = 1;
     while ( i <= rx.captureCount() && varName.isEmpty() )
     {
-      QString capStr = rx.cap( i );
+      QString capStr = rxm.captured( i );
       if ( !capStr.contains( "%" ) && !capStr.contains( "$" ) )
         varName = capStr;
       i++;
@@ -685,11 +688,11 @@ QString Qtx::findEnvVar( const QString& str, int& start, int& len )
     if ( !varName.isEmpty() )
     {
       int capIdx = i - 1;
-      start = rx.pos( capIdx );
+      start = rxm.capturedStart( capIdx );
       int end = start + varName.length();
-      if ( capIdx > 1 && rx.cap( capIdx - 1 ).contains( QRegExp( "\\$|%" ) ) )
-        start = rx.pos( capIdx - 1 ) + rx.cap( capIdx - 1 ).indexOf( QRegExp( "\\$|%" ) );
-      if ( capIdx < rx.captureCount() && !rx.cap( capIdx - 1 ).isEmpty() )
+      if ( capIdx > 1 && rxm.captured( capIdx - 1 ).contains( QRegularExpression( "\\$|%" ) ) )
+        start = rxm.capturedStart( capIdx - 1 ) + rxm.captured( capIdx - 1 ).indexOf( QRegularExpression( "\\$|%" ) );
+      if ( capIdx < rx.captureCount() && !rxm.captured( capIdx - 1 ).isEmpty() )
         end++;
       len = end - start;
     }
@@ -1097,7 +1100,7 @@ QString Qtx::colorToString( const QColor& color )
 bool Qtx::stringToColor( const QString& str, QColor& color )
 {
   bool res = true;
-  QStringList vals = str.split( QRegExp( "[\\s|,]" ), QString::SkipEmptyParts );
+  QStringList vals = str.split( QRegularExpression( "[\\s|,]" ), Qt::SkipEmptyParts );
 
   QIntList nums;
   for ( QStringList::const_iterator it = vals.begin(); it != vals.end() && res; ++it )
@@ -1181,7 +1184,7 @@ QString Qtx::biColorToString( const QColor& color, const int delta )
 */
 bool Qtx::stringToBiColor( const QString& str, QColor& color, int& delta )
 {
-  QStringList data = str.split( "|", QString::KeepEmptyParts );
+  QStringList data = str.split( "|", Qt::KeepEmptyParts );
   QColor c;
   int d = 0;
   bool ok = data.count() > 0 && Qtx::stringToColor( data[0], c );
@@ -1355,7 +1358,7 @@ QString Qtx::gradientToString( const QConicalGradient& gradient )
 bool Qtx::stringToLinearGradient( const QString& str, QLinearGradient& gradient )
 {
   bool success = false;
-  QStringList vals = str.split( "|", QString::SkipEmptyParts );
+  QStringList vals = str.split( "|", Qt::SkipEmptyParts );
   if ( vals.count() > 4 && ( vals[0] == "linear" || vals[0] == "lg" ) )
   {
     // start and end points 
@@ -1408,7 +1411,7 @@ bool Qtx::stringToLinearGradient( const QString& str, QLinearGradient& gradient 
 bool Qtx::stringToRadialGradient( const QString& str, QRadialGradient& gradient )
 {
   bool success = false;
-  QStringList vals = str.split( "|", QString::SkipEmptyParts );
+  QStringList vals = str.split( "|", Qt::SkipEmptyParts );
   if ( ( vals.count() > 5 && vals[0] == "radial" ) || vals[0] == "rg" ) 
   {
     // center, radius and focal point
@@ -1462,7 +1465,7 @@ bool Qtx::stringToRadialGradient( const QString& str, QRadialGradient& gradient 
 bool Qtx::stringToConicalGradient( const QString& str, QConicalGradient& gradient )
 {
   bool success = false;
-  QStringList vals = str.split( "|", QString::SkipEmptyParts );
+  QStringList vals = str.split( "|", Qt::SkipEmptyParts );
   if ( ( vals.count() > 3 && vals[0] == "conical" ) || vals[0] == "cg" ) 
   {
     // center and angle
@@ -1603,7 +1606,7 @@ Qt::HANDLE Qtx::getVisual()
     return res;
   }
 
-  qDebug() << "Picked visual 0x" << hex << XVisualIDFromVisual( visualInfo->visual );
+  qDebug() << "Picked visual 0x" << Qt::hex << XVisualIDFromVisual( visualInfo->visual );
   res = (Qt::HANDLE)( visualInfo->visual );
  
   return res;

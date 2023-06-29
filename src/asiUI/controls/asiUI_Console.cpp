@@ -43,11 +43,13 @@
 
 // Tcl includes
 #include <tcl.h>
+#include <vtkVersionMacros.h>
 
 // Qt includes
 #pragma warning(push, 0)
 #include <QAbstractItemView>
-#include <QDesktopWidget>
+#include <QScreen>
+#include <QApplication>
 #include <QLabel>
 #include <QScrollBar>
 #include <QTextBlock>
@@ -162,8 +164,8 @@ QCompleter* asiUI_Console::completer() const
 
 QSize asiUI_Console::sizeHint() const
 {
-  QDesktopWidget desktop;
-  const int side   = Min( desktop.height(), desktop.width() );
+  QScreen* screen = QApplication::primaryScreen(); QRect screenGeom = screen->geometry();
+  const int side   = Min( screenGeom.height(), screenGeom.width() );
   const int width  = (int) (side*0.25);
   const int height = (int) (side*0.1);
 
@@ -651,7 +653,7 @@ void asiUI_Console::showCommandDescription( const QString& description,
     m_description = new QLabel( view );
     m_description->setStyleSheet(
       QString::fromUtf8( "background-color: rgb(30, 30, 30); color: rgb(230, 230, 230); border: 1px solid #76797C;" ) );
-    m_description->setMargin( 5 );
+    m_description->setContentsMargins(5, 5, 5, 5);
     m_description->setWindowFlags( Qt::ToolTip );
   }
   m_description->setText( description );
@@ -693,6 +695,14 @@ QString asiUI_Console::getInitializationText() const
 
   initText += QString("OpenCascade version: %1\n")
               .arg(OCC_VERSION_COMPLETE);
+
+  initText += QString("VTK version: %1\n")
+              .arg(VTK_VERSION);
+
+  if ( !m_gpuRenderer.isEmpty() )
+    initText += QString("GPU: %1 (%2)\n")
+                .arg(m_gpuRenderer)
+                .arg(m_gpuVendor);
 
   initText += QString("Tcl version: %1 [%2.%3.%4.%5]\n"
                       "Type 'show-commands' to display available commands.\n***")
