@@ -52,6 +52,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QScrollBar>
+#include <QToolTip>
 #include <QTextBlock>
 #pragma warning(pop)
 
@@ -630,6 +631,7 @@ void asiUI_Console::completerHighlighted()
   QString highlightedDescription = m_CmdToDescription.contains( completion )
                                  ? m_CmdToDescription[completion] : QString();
   QModelIndexList selIndices = view->selectionModel()->selectedIndexes();
+
   if ( highlightedDescription.isEmpty() || selIndices.isEmpty() )
   {
     if ( m_descriptionShown )
@@ -648,20 +650,7 @@ void asiUI_Console::showCommandDescription( const QString& description,
   QAbstractItemView* view = m_pCompleter->popup();
 
   m_descriptionShown = true;
-  if ( !m_description )
-  {
-    m_description = new QLabel( view );
-    m_description->setStyleSheet(
-      QString::fromUtf8( "background-color: rgb(30, 30, 30); color: rgb(230, 230, 230); border: 1px solid #76797C;" ) );
-    m_description->setContentsMargins(5, 5, 5, 5);
-    m_description->setWindowFlags( Qt::ToolTip );
-  }
-  m_description->setText( description );
-  // in order to update the label size, there is revisualize of it.
-  m_description->hide();
-  m_description->show();
 
-  QStyleOptionSlider opt;
   QPoint rightTop = view->mapToGlobal( QPoint( selectedRect.right(), selectedRect.top() ) );
 
   int slider_thick = 0;
@@ -673,17 +662,15 @@ void asiUI_Console::showCommandDescription( const QString& description,
 
   int x = rightTop.x() + slider_thick + 2 * 2/*description margin*/;
   int y = rightTop.y();
-  m_description->move( x, y );
-  m_description->show();
+
+  QToolTip::showText( QPoint(x, y), description, this );
 }
 
 //-----------------------------------------------------------------------------
 
 void asiUI_Console::hideCommandDescription()
 {
-  if ( !m_description )
-    return;
-  m_description->hide();
+  QToolTip::hideText();
   m_descriptionShown = false;
 }
 
