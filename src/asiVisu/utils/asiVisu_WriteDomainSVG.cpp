@@ -426,7 +426,7 @@ void asiVisu_WriteDomainSVG::writePolyLines(vtkPolyData*          pd,
   }
 
   vtkIdType  npts  = 0;
-  vtkIdType* ptIds = nullptr;
+  const vtkIdType* ptIds = nullptr;
   //
   lines->InitTraversal();
   vtkIdType localIdx = 0;
@@ -499,7 +499,7 @@ void asiVisu_WriteDomainSVG::writeVerts(vtkPolyData*          pd,
   }
 
   vtkIdType  npts  = 0;
-  vtkIdType* ptIds = nullptr;
+  const vtkIdType* ptIds = nullptr;
   //
   verts->InitTraversal();
   vtkIdType localIdx = 0;
@@ -568,7 +568,7 @@ void asiVisu_WriteDomainSVG::writePolygons(vtkPolyData*          pd,
   }
 
   vtkIdType  npts  = 0;
-  vtkIdType* ptIds = nullptr;
+  const vtkIdType* ptIds = nullptr;
   //
   polys->InitTraversal();
   vtkIdType localIdx = 0;
