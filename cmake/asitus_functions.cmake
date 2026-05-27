@@ -99,3 +99,17 @@ function (ASITUS_FIND_PRODUCT_DIR ROOT_DIR PRODUCT_NAME RESULT)
 
   message(STATUS "... Found: ${RESULT} = ${DUMMY}")
 endfunction()
+
+#-------------------------------------------------------------------------------
+# Name:    ASITUS_CAPITALIZE_FIRST
+# Purpose: Convert the first char in the var to UPPERCASE
+#-------------------------------------------------------------------------------
+function(ASITUS_CAPITALIZE_FIRST var)
+  set(input "${${var}}")
+
+  string(SUBSTRING "${input}" 0 1 first)
+  string(SUBSTRING "${input}" 1 -1 rest)
+  string(TOUPPER "${first}" first_upper)
+
+  set(${var} "${first_upper}${rest}" PARENT_SCOPE)
+endfunction()

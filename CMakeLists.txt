@@ -108,25 +108,6 @@ if (NOT BUILD_ALGO_ONLY)
 
   # Inno Setup for installation
   include (${CMAKE_SOURCE_DIR}/cmake/asitus_InnoSetup.cmake)
-
-  # Instant Meshes is optional
-  set (USE_INSTANT_MESHES OFF CACHE BOOL "Instant Meshes are optionally employed for auto retopologizing of meshes to quads.")
-  #
-  if (USE_INSTANT_MESHES)
-    set (INSTANT_MESHES_EXE "" CACHE FILEPATH "Full filename of Instant Meshes executable.")
-
-    if (NOT INSTANT_MESHES_EXE)
-      message (FATAL_ERROR "... Please, specify full filename for Instant Meshes executable.")
-    else()
-      if (NOT EXISTS "${INSTANT_MESHES_EXE}")
-        message (FATAL_ERROR "... The specified Instant Meshes executable does not exist.")
-      endif()
-    endif()
-
-    add_definitions (-DUSE_INSTANT_MESHES)
-  else()
-    unset (INSTANT_MESHES_EXE CACHE)
-  endif()
 else()
   ASITUS_UNSET_3RDPARTY("vtk")
   ASITUS_UNSET_3RDPARTY("tcl")
@@ -136,7 +117,6 @@ else()
   ASITUS_UNSET         ("3RDPARTY_QT_DIR")
   ASITUS_UNSET         ("QMAKE_EXECUTABLE")
   ASITUS_UNSET         ("USE_CONSOLE")
-  ASITUS_UNSET         ("USE_INSTANT_MESHES")
   ASITUS_UNSET         ("INNOSETUP_EXE")
 
   ASITUS_UNSET         ("ASI_TEST_DATA")
@@ -174,14 +154,6 @@ if (USE_MOBIUS)
   endif()
 
   set (3RDPARTY_DLL_PATH "${3RDPARTY_DLL_PATH};${3RDPARTY_mobius_DLL_DIR}")
-endif()
-
-if (USE_NETGEN)
-  if (3RDPARTY_netgen_DLL_DIR_DEBUG AND EXISTS "${3RDPARTY_netgen_DLL_DIR_DEBUG}")
-    set (3RDPARTY_DLL_DEB_PATH "${3RDPARTY_DLL_DEB_PATH};${3RDPARTY_netgen_DLL_DIR_DEBUG}")
-  endif()
-
-  set (3RDPARTY_DLL_PATH "${3RDPARTY_DLL_PATH};${3RDPARTY_netgen_DLL_DIR}")
 endif()
 
 if (USE_FBX_SDK)
@@ -341,6 +313,15 @@ if (NOT BUILD_ALGO_ONLY)
     add_subdirectory(${CMAKE_SOURCE_DIR}/setup)
   endif()
 
+endif()
+
+#-------------------------------------------------------------------------------
+# Plugins sub-projects
+#-------------------------------------------------------------------------------
+
+set (ASIEXT_DIR ${CMAKE_SOURCE_DIR}/ext)
+if (EXISTS ${ASIEXT_DIR}/CMakeLists.txt)
+  add_subdirectory(${ASIEXT_DIR})
 endif()
 
 #------------------------------------------------------------------------------

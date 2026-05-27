@@ -1,3 +1,14 @@
+macro (LINK_VTK)
+  find_package(VTK REQUIRED COMPONENTS ${ARGN})
+
+  ## VTK
+  # Linkage will proceed with headers configuration as well.
+  target_link_libraries(${PROJECT_NAME} ${ARGN})
+
+  # Auto initialization of objects factories.
+  vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${ARGN})
+endmacro()
+
 add_definitions (-DUSE_VTK)
 
 set(VTK_DIR "" CACHE PATH "Path to VTK cmake config (vtk-9.5 and above)")

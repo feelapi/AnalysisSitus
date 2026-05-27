@@ -68,9 +68,7 @@ RUN cmake .. \
   -D3RDPARTY_freetype_INCLUDE_DIR=/usr/include/freetype2 \
   -D3RDPARTY_freetype_LIBRARY_DIR=/usr/lib/x86_64-linux-gnu \
   -DUSE_MOBIUS=off \
-  -DUSE_INSTANT_MESHES=off \
   -DUSE_RAPIDJSON=off \
-  -DUSE_NETGEN=off \
   -DUSE_THREADING=off \
   -D3RDPARTY_DIR=/usr/lib
 RUN make -j8

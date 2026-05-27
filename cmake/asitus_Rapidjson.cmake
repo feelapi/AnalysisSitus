@@ -1,3 +1,7 @@
+macro(INCLUDE_RAPIDJSON)
+  include_directories( SYSTEM ${3RDPARTY_rapidjson_DIR} )
+endmacro()
+
 if (NOT USE_RAPIDJSON)
   message (STATUS "Usetting Rapidjson 3-rd party")
   ASITUS_UNSET_3RDPARTY("rapidjson")

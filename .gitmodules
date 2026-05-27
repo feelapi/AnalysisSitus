@@ -1,0 +1,3 @@
+[submodule "ext"]
+	path = ext
+	url = git@gitlab.com:ssv/AnalysisSitus_extensions.git

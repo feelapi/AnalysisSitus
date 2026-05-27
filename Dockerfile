@@ -147,9 +147,7 @@ RUN cmake .. \
   -D3RDPARTY_freeimage_INCLUDE_DIR=/usr/include \
   -D3RDPARTY_freeimage_LIBRARY_DIR=/usr/lib \
   -DUSE_MOBIUS=off \
-  -DUSE_INSTANT_MESHES=off \
   -DUSE_RAPIDJSON=off \
-  -DUSE_NETGEN=off \
   -DUSE_THREADING=off \
   -D3RDPARTY_DIR=/usr/lib
 RUN make -j8

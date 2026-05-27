@@ -88,6 +88,10 @@
 #define ASI_TEST_SCRIPTS "ASI_TEST_SCRIPTS"
 #define ASI_DOCS         "ASI_DOCS"
 
+#define ASIEXT_TEST_DATA    "ASIEXT_TEST_DATA"
+#define ASIEXT_TEST_DUMPING "ASIEXT_TEST_DUMPING"
+#define ASIEXT_TEST_SCRIPTS "ASIEXT_TEST_SCRIPTS"
+
 //-----------------------------------------------------------------------------
 
 #define ASI_FILE_EXT "situ"

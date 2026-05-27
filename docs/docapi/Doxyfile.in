@@ -1,7 +1,7 @@
 #---------------------------------------------------------------------------
 # Project related configuration options
 #---------------------------------------------------------------------------
-PROJECT_NAME     = "Analysis Situs // SDK"
+PROJECT_NAME     = "@DOXYGEN_PROJECT_NAME@"
 PROJECT_LOGO     = @DOXYGEN_LOGO@
 PROJECT_NUMBER   = @VERSION_WITH_TIMESTAMP@
 OUTPUT_DIRECTORY = @DOXYGEN_OUTPUT_DIR@

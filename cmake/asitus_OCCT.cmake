@@ -1,3 +1,22 @@
+macro (LINK_OCCT)
+  foreach (LIB_FILE ${ARGN})
+    if (WIN32)
+      set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    else()
+      set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+    endif()
+
+    if (3RDPARTY_OCCT_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
+      target_link_libraries (${PROJECT_NAME} debug     ${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
+      target_link_libraries (${PROJECT_NAME} optimized ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
+    else()
+      target_link_libraries (${PROJECT_NAME} ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
+    endif()
+  endforeach()
+
+  include_directories( SYSTEM ${3RDPARTY_OCCT_INCLUDE_DIR} )
+endmacro()
+
 ASITUS_THIRDPARTY_PRODUCT("OCCT" "" "Standard.hxx" "TKernel")
 
 message (STATUS "... OCCT Include dirs: ${3RDPARTY_OCCT_INCLUDE_DIR}")
