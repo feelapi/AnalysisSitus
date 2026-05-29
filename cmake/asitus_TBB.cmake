@@ -9,7 +9,7 @@ macro (LINK_TBB)
     )
   endif()
 
-  if (ASIEXT_USE_THREADING)
+  if (USE_THREADING)
     foreach (LIB_FILE ${TBB_LIB_FILES})
       if (WIN32)
         set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
@@ -30,19 +30,19 @@ macro (LINK_TBB)
       endif()
     endforeach()
 
-    include_directories( SYSTEM ${3RDPARTY_TBB_INCLUDE_DIR} )
+    include_directories( SYSTEM "${3RDPARTY_TBB_INCLUDE_DIR}" )
+    include_directories( SYSTEM "${3RDPARTY_TBB_INCLUDE_DIR}/tbb" )
   endif()
 endmacro()
 
-
-if (NOT ASIEXT_USE_THREADING)
+if (NOT USE_THREADING)
   message (STATUS "Usetting TBB 3-rd party")
   ASITUS_UNSET_3RDPARTY("TBB")
   return()
 endif()
 
 add_definitions (-DHAVE_TBB)
-add_definitions (-DASIEXT_USE_THREADING)
+add_definitions (-DUSE_THREADING)
 
 if (WIN32)
   ASITUS_THIRDPARTY_PRODUCT("TBB" "oneapi" "" "tbb12")
@@ -78,3 +78,18 @@ endif()
 
 message (STATUS "... TBB Debug Library dirs: ${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}")
 message (STATUS "... TBB Debug Binary  dirs: ${3RDPARTY_TBB_DLL_DIR_DEBUG}")
+
+
+#--------------------------------------------------------------------------
+# Installation
+#--------------------------------------------------------------------------
+
+if (NOT BUILD_ALGO_ONLY)
+  if (WIN32)
+    if (USE_THREADING)
+      install (FILES ${3RDPARTY_TBB_DLL_DIR}/tbb12.dll             CONFIGURATIONS Release        DESTINATION bin)
+      install (FILES ${3RDPARTY_TBB_DLL_DIR}/tbb12.dll             CONFIGURATIONS RelWithDebInfo DESTINATION bini)
+      install (FILES ${3RDPARTY_TBB_DLL_DIR_DEBUG}/tbb12_debug.dll CONFIGURATIONS Debug          DESTINATION bind)
+    endif()
+  endif()
+endif()

@@ -36,9 +36,10 @@
 
 // Qt includes
 #pragma warning(push, 0)
-#include <QDropEvent>
+#include <QEvent>
 #include <QMimeData>
 #include <QTextEdit>
+#include <QDropEvent>
 #pragma warning(pop)
 
 #define FileLoadPrefix "file:///"

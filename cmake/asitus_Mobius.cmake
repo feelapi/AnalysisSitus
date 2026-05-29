@@ -1,6 +1,6 @@
 macro (LINK_MOBIUS)
   if (USE_MOBIUS)
-    foreach (LIB_FILE IN LISTS ARGV)
+    foreach (LIB_FILE ${ARGN})
       if (WIN32)
         set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
       else()

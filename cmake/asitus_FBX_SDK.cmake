@@ -1,3 +1,30 @@
+macro (LINK_FBX)
+  if(USE_FBX_SDK)
+    if (WIN32)
+      set (FBX_SDK_LIB_FILES
+        libfbxsdk
+      )
+    else()
+      set (FBX_SDK_LIB_FILES
+        libfbxsdk.a
+      )
+    endif()
+
+    foreach (LIB_FILE ${FBX_SDK_LIB_FILES})
+      if (WIN32)
+        set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+      else()
+        set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+      endif()
+
+      target_link_libraries (${PROJECT_NAME} debug     ${3RDPARTY_FBX_SDK_LIBRARY_DIR}/${LIB_FILENAME})
+      target_link_libraries (${PROJECT_NAME} optimized ${3RDPARTY_FBX_SDK_LIBRARY_DIR}/${LIB_FILENAME})
+    endforeach()
+
+    include_directories ( SYSTEM ${3RDPARTY_FBX_SDK_INCLUDE_DIR} )
+  endif()
+endmacro()
+
 if (NOT USE_FBX_SDK)
   ASITUS_UNSET_3RDPARTY("FBX_SDK")
   return()

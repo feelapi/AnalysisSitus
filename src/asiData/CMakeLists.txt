@@ -1,243 +1,41 @@
 project(asiData)
 
 #------------------------------------------------------------------------------
-# Common
+# Configure includes
 #------------------------------------------------------------------------------
 
-set (H_FILES
-  asiData.h
-  asiData_NodeFlags.h
-  asiData_ParameterFlags.h
-  asiData_Partition.h
-  asiData_RootNode.h
-)
-set (CPP_FILES
-  asiData_Partition.cpp
-  asiData_RootNode.cpp
-)
+INCLUDE_EIGEN()
 
 #------------------------------------------------------------------------------
-# Geometric constraint solver (GCS)
+# Configure resources
 #------------------------------------------------------------------------------
 
-set (gcs_H_FILES
-  gcs/asiData_GcsConstraintsNode.h
-  gcs/asiData_GcsElemsNode.h
-  gcs/asiData_GcsLineNode.h
-  gcs/asiData_GcsSketchesNode.h
-  gcs/asiData_GcsSketchNode.h
-)
-set (gcs_CPP_FILES
-  gcs/asiData_GcsConstraintsNode.cpp
-  gcs/asiData_GcsElemsNode.cpp
-  gcs/asiData_GcsLineNode.cpp
-  gcs/asiData_GcsSketchesNode.cpp
-  gcs/asiData_GcsSketchNode.cpp
-)
+COPY_RESOURCES_TO_BINARY_DIRS(resources/Plugin)
+COPY_RESOURCES_TO_BINARY_DIRS(resources/Resources)
 
 #------------------------------------------------------------------------------
-# Part
+# Create library
 #------------------------------------------------------------------------------
 
-set (part_H_FILES
-  part/asiData_AAGAttr.h
-  part/asiData_AAGParameter.h
-  part/asiData_BoundaryEdgesNode.h
-  part/asiData_BVHAttr.h
-  part/asiData_BVHParameter.h
-  part/asiData_CurvatureCombsNode.h
-  part/asiData_CurveNode.h
-  part/asiData_DeviationNode.h
-  part/asiData_DiscrFaceNode.h
-  part/asiData_EdgeNode.h
-  part/asiData_FaceContourNode.h
-  part/asiData_FaceNode.h
-  part/asiData_FaceNodeBase.h
-  part/asiData_FaceNormsNode.h
-  part/asiData_FeatureNode.h
-  part/asiData_FeaturesNode.h
-  part/asiData_Grid2dNode.h
-  part/asiData_HatchingNode.h
-  part/asiData_MetadataAttr.h
-  part/asiData_MetadataNode.h
-  part/asiData_MetadataParameter.h
-  part/asiData_NamingAttr.h
-  part/asiData_NamingParameter.h
-  part/asiData_PartNode.h
-  part/asiData_SurfDeviationNode.h
-  part/asiData_SurfNode.h
-  part/asiData_TolerantRangeNode.h
-  part/asiData_TolerantShapesNode.h
-  part/asiData_VertexNode.h
-)
-set (part_CPP_FILES
-  part/asiData_AAGAttr.cpp
-  part/asiData_AAGParameter.cpp
-  part/asiData_BoundaryEdgesNode.cpp
-  part/asiData_BVHAttr.cpp
-  part/asiData_BVHParameter.cpp
-  part/asiData_CurvatureCombsNode.cpp
-  part/asiData_CurveNode.cpp
-  part/asiData_DeviationNode.cpp
-  part/asiData_DiscrFaceNode.cpp
-  part/asiData_EdgeNode.cpp
-  part/asiData_FaceContourNode.cpp
-  part/asiData_FaceNode.cpp
-  part/asiData_FaceNodeBase.cpp
-  part/asiData_FaceNormsNode.cpp
-  part/asiData_FeatureNode.cpp
-  part/asiData_FeaturesNode.cpp
-  part/asiData_Grid2dNode.cpp
-  part/asiData_HatchingNode.cpp
-  part/asiData_MetadataAttr.cpp
-  part/asiData_MetadataNode.cpp
-  part/asiData_MetadataParameter.cpp
-  part/asiData_NamingAttr.cpp
-  part/asiData_NamingParameter.cpp
-  part/asiData_PartNode.cpp
-  part/asiData_SurfDeviationNode.cpp
-  part/asiData_SurfNode.cpp
-  part/asiData_TolerantRangeNode.cpp
-  part/asiData_TolerantShapesNode.cpp
-  part/asiData_VertexNode.cpp
-)
+GRAB_SOURCES()
+
+add_library (${PROJECT_NAME} SHARED ${SOURCE_FILES})
 
 #------------------------------------------------------------------------------
-# Mesh
+# Dependencies
 #------------------------------------------------------------------------------
 
-set (mesh_H_FILES
-  mesh/asiData_MeshAttr.h
-  mesh/asiData_MeshNormsNode.h
-  mesh/asiData_MeshParameter.h
-  mesh/asiData_TessNode.h
-  mesh/asiData_TriangulationNode.h
-)
-set (mesh_CPP_FILES
-  mesh/asiData_MeshAttr.cpp
-  mesh/asiData_MeshNormsNode.cpp
-  mesh/asiData_MeshParameter.cpp
-  mesh/asiData_TessNode.cpp
-  mesh/asiData_TriangulationNode.cpp
+LINK_TO(
+  asiAlgo
+  asiActiveData
 )
 
-#------------------------------------------------------------------------------
-# IV
-#------------------------------------------------------------------------------
-
-set (iv_H_FILES
-  iv/asiData_IVAxesNode.h
-  iv/asiData_IVAxesSetNode.h
-  iv/asiData_IVCurve2dNode.h
-  iv/asiData_IVCurveNode.h
-  iv/asiData_IVCurves2dNode.h
-  iv/asiData_IVCurvesNode.h
-  iv/asiData_IVLabelFieldNode.h
-  iv/asiData_IVLabelsNode.h
-  iv/asiData_IVNode.h
-  iv/asiData_IVPoints2dNode.h
-  iv/asiData_IVPointSet2dNode.h
-  iv/asiData_IVPointSetNode.h
-  iv/asiData_IVPointsNode.h
-  iv/asiData_IVSurfaceNode.h
-  iv/asiData_IVSurfacesNode.h
-  iv/asiData_IVTessItemNode.h
-  iv/asiData_IVTessNode.h
-  iv/asiData_IVTextItemNode.h
-  iv/asiData_IVTextNode.h
-  iv/asiData_IVTopoItemNode.h
-  iv/asiData_IVTopoNode.h
-  iv/asiData_IVVectorFieldNode.h
-  iv/asiData_IVVectorsNode.h
-)
-set (iv_CPP_FILES
-  iv/asiData_IVAxesNode.cpp
-  iv/asiData_IVAxesSetNode.cpp
-  iv/asiData_IVCurve2dNode.cpp
-  iv/asiData_IVCurveNode.cpp
-  iv/asiData_IVCurves2dNode.cpp
-  iv/asiData_IVCurvesNode.cpp
-  iv/asiData_IVLabelFieldNode.cpp
-  iv/asiData_IVLabelsNode.cpp
-  iv/asiData_IVNode.cpp
-  iv/asiData_IVPoints2dNode.cpp
-  iv/asiData_IVPointSet2dNode.cpp
-  iv/asiData_IVPointSetNode.cpp
-  iv/asiData_IVPointsNode.cpp
-  iv/asiData_IVSurfaceNode.cpp
-  iv/asiData_IVSurfacesNode.cpp
-  iv/asiData_IVTessItemNode.cpp
-  iv/asiData_IVTessNode.cpp
-  iv/asiData_IVTextItemNode.cpp
-  iv/asiData_IVTextNode.cpp
-  iv/asiData_IVTopoItemNode.cpp
-  iv/asiData_IVTopoNode.cpp
-  iv/asiData_IVVectorFieldNode.cpp
-  iv/asiData_IVVectorsNode.cpp
+LINK_MOBIUS(
+  mobiusCore
+  mobiusPoly
 )
 
-#------------------------------------------------------------------------------
-# Misc
-#------------------------------------------------------------------------------
-
-set (misc_H_FILES
-  misc/asiData_ClearanceNode.h
-  misc/asiData_ContourNode.h
-  misc/asiData_DesignLawNode.h
-  misc/asiData_DiscrModelAttr.h
-  misc/asiData_DiscrModelParameter.h
-  misc/asiData_FuncAttr.h
-  misc/asiData_FuncParameter.h
-  misc/asiData_OctreeAttr.h
-  misc/asiData_OctreeNode.h
-  misc/asiData_OctreeParameter.h
-  misc/asiData_ThicknessNode.h
-  misc/asiData_UniformGridAttr.h
-  misc/asiData_UniformGridParameter.h
-)
-set (misc_CPP_FILES
-  misc/asiData_ClearanceNode.cpp
-  misc/asiData_ContourNode.cpp
-  misc/asiData_DesignLawNode.cpp
-  misc/asiData_DiscrModelAttr.cpp
-  misc/asiData_DiscrModelParameter.cpp
-  misc/asiData_FuncAttr.cpp
-  misc/asiData_FuncParameter.cpp
-  misc/asiData_OctreeAttr.cpp
-  misc/asiData_OctreeNode.cpp
-  misc/asiData_OctreeParameter.cpp
-  misc/asiData_ThicknessNode.cpp
-  misc/asiData_UniformGridAttr.cpp
-  misc/asiData_UniformGridParameter.cpp
-)
-
-#------------------------------------------------------------------------------
-# RE
-#------------------------------------------------------------------------------
-
-set (re_H_FILES
-  re/asiData_ReCoEdgeNode.h
-  re/asiData_ReEdgeNode.h
-  re/asiData_ReEdgesNode.h
-  re/asiData_RePatchesNode.h
-  re/asiData_RePatchNode.h
-  re/asiData_ReTopoNode.h
-  re/asiData_ReVertexNode.h
-  re/asiData_ReVerticesNode.h
-)
-set (re_CPP_FILES
-  re/asiData_ReCoEdgeNode.cpp
-  re/asiData_ReEdgeNode.cpp
-  re/asiData_ReEdgesNode.cpp
-  re/asiData_RePatchesNode.cpp
-  re/asiData_RePatchNode.cpp
-  re/asiData_ReTopoNode.cpp
-  re/asiData_ReVertexNode.cpp
-  re/asiData_ReVerticesNode.cpp
-)
-
-#------------------------------------------------------------------------------
-set (OCCT_LIB_FILES
+LINK_OCCT(
   TKernel
   TKMath
   TKBRep
@@ -268,187 +66,13 @@ set (OCCT_LIB_FILES
   TKXDEIGES
 )
 
+LINK_TBB()
 
 #------------------------------------------------------------------------------
-# Add sources
+# Installation
 #------------------------------------------------------------------------------
 
-foreach (FILE ${H_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Header Files" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${CPP_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Source Files" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${gcs_H_FILES})
-  source_group ("Header Files\\GCS" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${gcs_CPP_FILES})
-  source_group ("Source Files\\GCS" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${part_H_FILES})
-  source_group ("Header Files\\Part" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${part_CPP_FILES})
-  source_group ("Source Files\\Part" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${mesh_H_FILES})
-  source_group ("Header Files\\Mesh" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${mesh_CPP_FILES})
-  source_group ("Source Files\\Mesh" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${iv_H_FILES})
-  source_group ("Header Files\\IV" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${iv_CPP_FILES})
-  source_group ("Source Files\\IV" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${misc_H_FILES})
-  source_group ("Header Files\\Misc" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${misc_CPP_FILES})
-  source_group ("Source Files\\Misc" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${re_H_FILES})
-  source_group ("Header Files\\RE" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${re_CPP_FILES})
-  source_group ("Source Files\\RE" FILES "${FILE}")
-endforeach (FILE)
-
-#------------------------------------------------------------------------------
-# Configure includes
-#------------------------------------------------------------------------------
-
-# Create include variable
-set (asiData_include_dir_loc "${CMAKE_CURRENT_SOURCE_DIR};\
-  ${CMAKE_CURRENT_SOURCE_DIR}/gcs;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/part;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/mesh;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/iv;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/re;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/misc;")
-#
-set (asiData_include_dir ${asiData_include_dir_loc} PARENT_SCOPE)
-
-include_directories ( SYSTEM
-                      ${asiData_include_dir_loc}
-                      ${asiActiveData_include_dir}
-                      ${asiAlgo_include_dir}
-                      ${3RDPARTY_OCCT_INCLUDE_DIR}
-                      ${3RDPARTY_EIGEN_DIR}
-                      ${3RDPARTY_tbb_INCLUDE_DIR} )
-
-if (USE_MOBIUS)
-  include_directories(${3RDPARTY_mobius_INCLUDE_DIR})
-endif()
-
-#------------------------------------------------------------------------------
-# Configure resources
-#------------------------------------------------------------------------------
-
-COPY_RESOURCES_TO_BINARY_DIRS(resources/Plugin)
-COPY_RESOURCES_TO_BINARY_DIRS(resources/Resources)
-
-#------------------------------------------------------------------------------
-# Create library
-#------------------------------------------------------------------------------
-
-add_library (asiData SHARED
-  ${H_FILES}         ${CPP_FILES}
-  ${gcs_H_FILES}     ${gcs_CPP_FILES}
-  ${part_H_FILES}    ${part_CPP_FILES}
-  ${mesh_H_FILES}    ${mesh_CPP_FILES}
-  ${iv_H_FILES}      ${iv_CPP_FILES}
-  ${re_H_FILES}      ${re_CPP_FILES}
-  ${misc_H_FILES}    ${misc_CPP_FILES}
-)
-
-#------------------------------------------------------------------------------
-# Dependencies
-#------------------------------------------------------------------------------
-
-target_link_libraries(asiData asiAlgo)
-
-if (3RDPARTY_tbb_LIBRARY_DIR_DEBUG)
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR_DEBUG})
-else()
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR})
-endif()
-
-foreach (LIB_FILE ${OCCT_LIB_FILES})
-  if (WIN32)
-    set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-  else()
-    set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  endif()
-
-  if (3RDPARTY_OCCT_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-    target_link_libraries (asiData debug ${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-    target_link_libraries (asiData optimized ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  else()
-    target_link_libraries (asiData ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  endif()
-endforeach()
-
-#------------------------------------------------------------------------------
-# Installation of Analysis Situs as a software
-#------------------------------------------------------------------------------
-
-if (NOT BUILD_ALGO_ONLY)
-  install (TARGETS asiData CONFIGURATIONS Release        RUNTIME DESTINATION bin  LIBRARY DESTINATION bin  COMPONENT Runtime)
-  install (TARGETS asiData CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini LIBRARY DESTINATION bini COMPONENT Runtime)
-  install (TARGETS asiData CONFIGURATIONS Debug          RUNTIME DESTINATION bind LIBRARY DESTINATION bind COMPONENT Runtime)
-endif()
-
-#------------------------------------------------------------------------------
-# Installation of Analysis Situs as a framework
-#------------------------------------------------------------------------------
-
-install (TARGETS asiData
-         CONFIGURATIONS Release
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bin COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library)
-
-install (TARGETS asiData
-         CONFIGURATIONS RelWithDebInfo
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bini COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library)
-
-install (TARGETS asiData
-         CONFIGURATIONS Debug
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bind COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library)
-
-if (MSVC)
-  install (FILES ${PROJECT_BINARY_DIR}/../../${PLATFORM}${COMPILER_BITNESS}/${COMPILER}/bind/asiData.pdb DESTINATION ${SDK_INSTALL_SUBDIR}bind CONFIGURATIONS Debug)
-endif()
-
-install (FILES ${H_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${gcs_H_FILES}  DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${part_H_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${mesh_H_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${iv_H_FILES}   DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${re_H_FILES}   DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${misc_H_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)
+INSTALL_PROJECT()
 
 install (FILES resources/Plugin    CONFIGURATIONS Release DESTINATION bin/resources)
 install (FILES resources/Resources CONFIGURATIONS Release DESTINATION bin/resources)

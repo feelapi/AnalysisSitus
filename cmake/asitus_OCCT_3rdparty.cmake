@@ -1,22 +1,29 @@
+# Tcl
 ASITUS_THIRDPARTY_PRODUCT("tcl" "" "tcl.h" "tcl86")
 
-# TBB
-set (INSTALL_TBB OFF CACHE INTERNAL "" FORCE)
-if (USE_THREADING OR OpenCASCADE_WITH_TBB)
-  set (INSTALL_TBB ON CACHE INTERNAL "" FORCE)
-
-  ASITUS_THIRDPARTY_PRODUCT("tbb" "tbb" "tbb.h" "tbb")
-  if (USE_THREADING)
-    add_definitions (-DUSE_THREADING)
+macro (LINK_TCL)
+  if (WIN32)
+    set (TCL_LIB_FILES
+      tcl86
+    )
+  else()
+    set (TCL_LIB_FILES
+      tcl8.6
+    )
   endif()
 
-  if (NOT 3RDPARTY_tbb_DLL_DIR)
-    set(3RDPARTY_tbb_DLL_DIR ${3RDPARTY_tbb_DIR}/bin CACHE INTERNAL "" FORCE)
-  endif()
-  message(STATUS "TBB DLL directory: ${3RDPARTY_tbb_DLL_DIR}")
-else()
-  ASITUS_UNSET_3RDPARTY("tbb")
-endif()
+  foreach (LIB_FILE ${TCL_LIB_FILES})
+    if (WIN32)
+      set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    else()
+      set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+    endif()
+
+    target_link_libraries (${PROJECT_NAME} ${3RDPARTY_tcl_LIBRARY_DIR}/${LIB_FILENAME})
+  endforeach()
+
+  include_directories ( SYSTEM ${3RDPARTY_tcl_INCLUDE_DIR} )
+endmacro()
 
 # Freetype
 ASITUS_THIRDPARTY_PRODUCT("freetype" "" "ft2build.h" "freetype")
@@ -55,13 +62,6 @@ if (NOT BUILD_ALGO_ONLY)
     install (FILES ${3RDPARTY_freeimage_DIR}/bin/FreeImage.dll CONFIGURATIONS Release        DESTINATION bin)
     install (FILES ${3RDPARTY_freeimage_DIR}/bin/FreeImage.dll CONFIGURATIONS RelWithDebInfo DESTINATION bini)
     install (FILES ${3RDPARTY_freeimage_DIR}/bin/FreeImage.dll CONFIGURATIONS Debug          DESTINATION bind)
-
-    # TBB
-    if (USE_THREADING)
-      install (FILES ${3RDPARTY_tbb_DLL_DIR}/tbb12.dll       CONFIGURATIONS Release        DESTINATION bin)
-      install (FILES ${3RDPARTY_tbb_DLL_DIR}/tbb12.dll       CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-      install (FILES ${3RDPARTY_tbb_DLL_DIR}/tbb12_debug.dll CONFIGURATIONS Debug          DESTINATION bind)
-    endif()
   else()
     install (FILES ${3RDPARTY_tcl_LIBRARY_DIR}/libtcl8.6.so CONFIGURATIONS Release        DESTINATION bin)
     install (FILES ${3RDPARTY_tcl_LIBRARY_DIR}/libtcl8.6.so CONFIGURATIONS RelWithDebInfo DESTINATION bini)

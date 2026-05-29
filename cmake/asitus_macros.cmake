@@ -298,10 +298,10 @@ macro (GRAB_SOURCES_AUX EXTENSION SOURCE_GROUP_NAME)
   file (GLOB_RECURSE SRC_FILES LIST_DIRECTORIES false RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/*${EXTENSION}")
 
   foreach (SRC_FILE ${SRC_FILES})
-    get_filename_component(LONG_EXT "${SRC_FILE}" EXT)
+    get_filename_component(LAST_EXT "${SRC_FILE}" LAST_EXT )
     get_filename_component(FOLDER   "${SRC_FILE}" DIRECTORY)
 
-    if ( LONG_EXT STREQUAL "${EXTENSION}" )
+    if ( LAST_EXT  STREQUAL "${EXTENSION}" )
       set (SUB_FOLDER_HOLDER "${FOLDER}")
 
       # Handle folders with specific names:
@@ -328,7 +328,7 @@ macro (GRAB_SOURCES_AUX EXTENSION SOURCE_GROUP_NAME)
 
       list(APPEND SOURCE_FILES "${SRC_FILE}")
 
-      if ( LONG_EXT STREQUAL ".qrc" )
+      if ( LAST_EXT  STREQUAL ".qrc" )
         set(RCC_FILE)
 
         qt_add_resources(RCC_FILE "${SRC_FILE}")
@@ -370,11 +370,10 @@ macro (GRAB_SOURCES)
 
   set (${PROJECT_NAME}_include_dir ${INCLUDE_DIRS_LIST} PARENT_SCOPE)
 
-  set (HEADERS_TO_INSTALL ${SOURCE_FILES})
-  list(FILTER HEADERS_TO_INSTALL INCLUDE REGEX ".*\.h")
-
   foreach (UI_FILE ${ARGN})
-    list(APPEND SOURCE_FILES "${UI_FILE}")
+    if (NOT "${UI_FILE}" IN_LIST SOURCE_FILES)
+      list(APPEND SOURCE_FILES "${UI_FILE}")
+    endif()
 
     unset (MOC_FILE)
     qt_wrap_cpp(MOC_FILE ${UI_FILE})
@@ -384,6 +383,9 @@ macro (GRAB_SOURCES)
 
     source_group ("Generated" FILES "${MOC_FILE}")
   endforeach (UI_FILE)
+
+  set (HEADERS_TO_INSTALL ${SOURCE_FILES})
+  list(FILTER HEADERS_TO_INSTALL INCLUDE REGEX ".*\.h")
 endmacro()
 
 #-------------------------------------------------------------------------------
@@ -481,7 +483,10 @@ endmacro()
 #-------------------------------------------------------------------------------
 macro (INSTALL_TEST)
   if (WIN32)
-    install (TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin COMPONENT Runtime)
+    install(TARGETS ${PROJECT_NAME}
+            RUNTIME DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+            LIBRARY DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+            COMPONENT Runtime)
   endif()
 endmacro()
 

@@ -1,38 +1,61 @@
 project(asiExe)
 
 #------------------------------------------------------------------------------
-# Common
+# Configure includes
 #------------------------------------------------------------------------------
 
-set (H_FILES
-  exe_GenerateDocs.h
-  exe_InjectLinks.h
-  exe_InjectLinksDict.h
-  exe_Keywords.h
-)
-set (CPP_FILES
-  exe_GenerateDocs.cpp
-  exe_InjectLinks.cpp
-  exe_Main.cpp
-)
+INCLUDE_EIGEN()
 
 #------------------------------------------------------------------------------
-# UI
+# Create executable
 #------------------------------------------------------------------------------
 
-set (ui_H_FILES
-  ui/exe_CommonFacilities.h
-)
-set (ui_H_UI_FILES
+GRAB_SOURCES(
   ui/exe_MainWindow.h
 )
-set (ui_CPP_FILES
-  ui/exe_CommonFacilities.cpp
-  ui/exe_MainWindow.cpp
-)
+
+if (WIN32)
+  set (ASITUS_RC_FILE ${CMAKE_CURRENT_SOURCE_DIR}/resources/asitus.rc)
+  add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${ASITUS_RC_FILE})
+else()
+  add_executable(${PROJECT_NAME} ${SOURCE_FILES})
+endif()
+
+set (USE_CONSOLE OFF CACHE BOOL "Using of debug console")
+
+if (WIN32 AND MSVC)
+  if (USE_CONSOLE)
+    set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:CONSOLE /ENTRY:mainCRTStartup" OUTPUT_NAME "${PROJECT_NAME}")
+  else ()
+    set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup" OUTPUT_NAME "${PROJECT_NAME}")
+  endif ()
+endif()
+
+CONFIGURE_EXE_PROTOTYPE()
+
+COPY_RESOURCES_TO_BINARY_DIRS(resources/${PROJECT_NAME}Dictionary.xml)
 
 #------------------------------------------------------------------------------
-set (OCCT_LIB_FILES
+# Dependencies
+#------------------------------------------------------------------------------
+
+LINK_TO(
+  asiTcl
+  asiAlgo
+  asiActiveData
+  asiData
+  asiVisu
+  asiEngine
+  asiTestEngine
+  asiUI
+)
+
+LINK_MOBIUS(
+  mobiusCore
+  mobiusPoly
+)
+
+LINK_OCCT(
   TKernel
   TKMath
   TKBRep
@@ -62,8 +85,8 @@ set (OCCT_LIB_FILES
   TKXDESTEP
   TKXDEIGES
 )
-#------------------------------------------------------------------------------
-find_package(VTK REQUIRED COMPONENTS 
+
+LINK_VTK(
   CommonCore
   CommonDataModel
   ChartsCore
@@ -79,193 +102,41 @@ find_package(VTK REQUIRED COMPONENTS
   RenderingContextOpenGL2 
 )
 
-#------------------------------------------------------------------------------
-# Add sources
-#------------------------------------------------------------------------------
+LINK_QT(
+  Core
+  Widgets
+)
 
-foreach (FILE ${H_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Header Files" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${CPP_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Source Files" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${ui_H_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Header Files\\UI" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${ui_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\UI" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${ui_CPP_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Source Files\\UI" FILES "${FILE}")
-endforeach (FILE)
+LINK_TBB()
 
 #------------------------------------------------------------------------------
-# Resources
+# Installation
 #------------------------------------------------------------------------------
 
-source_group ("Resources" FILES resources/asiExeDictionary.xml)
+INSTALL_TEST()
 
-#------------------------------------------------------------------------------
-# Configure includes
-#------------------------------------------------------------------------------
-
-# Create include variable
-set (exe_include_dir_loc "${CMAKE_CURRENT_SOURCE_DIR};\
-  ${CMAKE_CURRENT_SOURCE_DIR}/ui;")
-#
-set (exe_include_dir ${exe_include_dir_loc} PARENT_SCOPE)
-
-include_directories ( SYSTEM
-                      ${exe_include_dir_loc}
-                      ${asiActiveData_include_dir}
-                      ${asiTcl_include_dir}
-                      ${asiAlgo_include_dir}
-                      ${asiData_include_dir}
-                      ${asiVisu_include_dir}
-                      ${asiEngine_include_dir}
-                      ${asiUI_include_dir}
-                      ${asiTestEngine_include_dir}
-                      ${3RDPARTY_OCCT_INCLUDE_DIR}
-                      ${3RDPARTY_EIGEN_DIR}
-                      ${3RDPARTY_tbb_INCLUDE_DIR} )
-
-if (USE_MOBIUS)
-  include_directories(SYSTEM ${3RDPARTY_mobius_INCLUDE_DIR})
-endif()
-
-COPY_RESOURCES_TO_BINARY_DIRS(resources/asiExeDictionary.xml)
-
-#------------------------------------------------------------------------------
-# Qt resources
-#------------------------------------------------------------------------------
-
-qt_add_resources(RCC_FILE resources/style.qrc)
-source_group ("Resources" FILES resources/style.qrc)
-source_group ("Generated" FILES "${RCC_FILE}")
-
-#------------------------------------------------------------------------------
-# Create executable
-#------------------------------------------------------------------------------
-
-if (WIN32)
-  set (ASITUS_RC_FILE ${CMAKE_CURRENT_SOURCE_DIR}/resources/asitus.rc)
-  add_executable(asiExe ${ui_moc_files} ${src_files} ${RCC_FILE} resources/asiExeDictionary.xml ${ASITUS_RC_FILE})
-else()
-  add_executable(asiExe ${ui_moc_files} ${src_files} ${RCC_FILE} resources/asiExeDictionary.xml)
-endif()
-
-set (USE_CONSOLE OFF CACHE BOOL "Using of debug console")
-if (WIN32 AND MSVC)
-  if (USE_CONSOLE)
-    set_target_properties(asiExe PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:CONSOLE /ENTRY:mainCRTStartup" OUTPUT_NAME "asiExe")
-  else ()
-    set_target_properties(asiExe PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup" OUTPUT_NAME "asiExe")
-  endif ()
-endif()
-
-#------------------------------------------------------------------------------
-# Configure template
-#------------------------------------------------------------------------------
-
-set (X_COMPILER_BITNESS "x${COMPILER_BITNESS}")
-
-configure_file(${CMAKE_SOURCE_DIR}/cmake/templates/exePROTOTYPE.vcxproj.user.in
-               ${asiExe_BINARY_DIR}/asiExe.vcxproj.user @ONLY)
-
-#------------------------------------------------------------------------------
-# Dependencies
-#------------------------------------------------------------------------------
-
-target_link_libraries(asiExe Qt6::Core Qt6::Widgets)
-
-target_link_libraries(asiExe asiTcl asiAlgo asiData asiVisu asiEngine asiTestEngine asiUI)
-
-if (3RDPARTY_tbb_LIBRARY_DIR_DEBUG)
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR_DEBUG})
-else()
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR})
-endif()
-
-foreach (LIB_FILE ${OCCT_LIB_FILES})
-  if (WIN32)
-    set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-  else()
-    set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  endif()
-
-  if (3RDPARTY_OCCT_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-    target_link_libraries (asiExe debug ${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-    target_link_libraries (asiExe optimized ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  else()
-    target_link_libraries (asiExe ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  endif()
-endforeach()
-
-## VTK
-# Linkage will proceed with headers configuration as well.
-target_link_libraries(${PROJECT_NAME} ${VTK_LIBRARIES})
-
-# Auto initialization of objects factories.
-vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${VTK_LIBRARIES})
-
-#------------------------------------------------------------------------------
-# Installation of Analysis Situs as a software
-#------------------------------------------------------------------------------
-
-if (WIN32)
-  install(TARGETS ${PROJECT_NAME}
-          RUNTIME DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
-          LIBRARY DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
-          COMPONENT Runtime)
-else()
-  install(FILES "${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>/asiExe"
+if (NOT WIN32)
+  install(FILES "${CMAKE_BINARY_DIR}/${OS_WITH_BIT}/${COMPILER}/bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>/${PROJECT_NAME}"
           DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
           PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
                       GROUP_EXECUTE GROUP_READ
                       WORLD_EXECUTE WORLD_READ)
-
-  install(FILES "${CMAKE_SOURCE_DIR}/asiExe.sh"
-          DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
-          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-                      GROUP_READ GROUP_EXECUTE
-                      WORLD_READ WORLD_EXECUTE)
-
-  install(FILES "${CMAKE_SOURCE_DIR}/asiExeOffscreen.sh"
-          DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
-          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-                      GROUP_READ GROUP_EXECUTE
-                      WORLD_READ WORLD_EXECUTE)
 endif()
 
-install (FILES resources/asitus/icon.ico CONFIGURATIONS Release DESTINATION bin)
-install (FILES resources/asiExeDictionary.xml CONFIGURATIONS Release DESTINATION bin/resources)
+install (FILES resources/asitus/icon.ico               CONFIGURATIONS Release DESTINATION bin)
+install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS Release DESTINATION bin/resources)
 
-install (FILES resources/asitus/icon.ico CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-install (FILES resources/asiExeDictionary.xml CONFIGURATIONS RelWithDebInfo DESTINATION bini/resources)
+install (FILES resources/asitus/icon.ico               CONFIGURATIONS RelWithDebInfo DESTINATION bini)
+install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS RelWithDebInfo DESTINATION bini/resources)
 
-install (FILES resources/asitus/icon-debug.ico RENAME icon.ico CONFIGURATIONS Debug DESTINATION bind)
-install (FILES resources/asiExeDictionary.xml CONFIGURATIONS Debug DESTINATION bind/resources)
+install (FILES resources/asitus/icon-debug.ico         CONFIGURATIONS Debug DESTINATION bind RENAME icon.ico )
+install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS Debug DESTINATION bind/resources)
 
 # Linux desktop integration: .desktop file and icon for taskbar/launcher.
 # Configure the Exec path to point to the actual install location.
 if (NOT WIN32)
-  set (ASITUS_DESKTOP_EXEC "${INSTALL_DIR}/bin/asiExe.sh")
+  set (ASITUS_DESKTOP_EXEC "${INSTALL_DIR}/bin/${PROJECT_NAME}.sh")
+
   configure_file (${CMAKE_SOURCE_DIR}/docs/AppImage/situs.desktop.in
                   ${CMAKE_BINARY_DIR}/analysissitus.desktop
                   @ONLY)

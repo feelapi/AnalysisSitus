@@ -1,33 +1,16 @@
 project(asiUI)
 
 #------------------------------------------------------------------------------
-# Common
+# Configure includes
 #------------------------------------------------------------------------------
 
-set (H_FILES
-  asiUI.h
-)
+INCLUDE_EIGEN()
 
 #------------------------------------------------------------------------------
-# Controls
+# Create library
 #------------------------------------------------------------------------------
 
-set (controls_H_FILES
-  controls/asiUI_ICommand.h
-  controls/asiUI_IParamEditor.h
-  controls/asiUI_IStatusBar.h
-  controls/asiUI_ItemRoles.h
-  controls/asiUI_JsonBlock.h
-  controls/asiUI_HeaderViewAPI.h
-  controls/asiUI_HeaderViewStyling.h
-  controls/asiUI_ParamEditorImpl.h
-  controls/asiUI_ParameterEditorItem.h
-  controls/asiUI_StatusBarImpl.h
-  controls/asiUI_TreeItem.h
-  controls/asiUI_TreeModel.h
-  controls/asiUI_WidgetFactory.h
-)
-set (controls_H_UI_FILES
+GRAB_SOURCES(
   controls/asiUI_BgColorDialog.h
   controls/asiUI_ColorButton.h
   controls/asiUI_Console.h
@@ -60,64 +43,6 @@ set (controls_H_UI_FILES
   controls/asiUI_StyledTextEdit.h
   controls/asiUI_StyledTextBrowser.h
   controls/asiUI_XdeBrowser.h
-  controls/asiUI_XdePartsBrowser.h
-  controls/asiUI_XdeUtils.h
-)
-set (controls_CPP_FILES 
-  controls/asiUI_BgColorDialog.cpp
-  controls/asiUI_ColorButton.cpp
-  controls/asiUI_Console.cpp
-  controls/asiUI_ControlsAnalysis.cpp
-  controls/asiUI_ControlsAnalysisListener.cpp
-  controls/asiUI_ControlsAsm.cpp
-  controls/asiUI_ControlsMesh.cpp
-  controls/asiUI_ControlsMeshListener.cpp
-  controls/asiUI_ControlsModeling.cpp
-  controls/asiUI_ControlsModelingListener.cpp
-  controls/asiUI_ControlsPart.cpp
-  controls/asiUI_ControlsPartListener.cpp
-  controls/asiUI_EvalButton.cpp
-  controls/asiUI_HeaderView.cpp
-  controls/asiUI_HeaderViewStyling.cpp
-  controls/asiUI_JsonEditor.cpp
-  controls/asiUI_JsonHighlighter.cpp
-  controls/asiUI_JsonSearchThread.cpp
-  controls/asiUI_LineEdit.cpp
-  controls/asiUI_ObjectBrowser.cpp
-  controls/asiUI_ObjectBrowserListener.cpp
-  controls/asiUI_ParamEditorImpl.cpp
-  controls/asiUI_ParameterEditor.cpp
-  controls/asiUI_ParameterEditorDelegate.cpp
-  controls/asiUI_ParameterEditorListener.cpp
-  controls/asiUI_ParameterEditorListenerDefault.cpp
-  controls/asiUI_ParameterEditorItem.cpp
-  controls/asiUI_ParameterEditorView.cpp
-  controls/asiUI_SearchLine.cpp
-  controls/asiUI_SelectFile.cpp
-  controls/asiUI_ShapeBrowser.cpp
-  controls/asiUI_StatusBar.cpp
-  controls/asiUI_StatusBarImpl.cpp
-  controls/asiUI_TreeItem.cpp
-  controls/asiUI_TreeModel.cpp
-  controls/asiUI_StyledTextBrowser.cpp
-  controls/asiUI_StyledTextEdit.cpp
-  controls/asiUI_WidgetFactory.cpp
-  controls/asiUI_XdeBrowser.cpp
-  controls/asiUI_XdePartsBrowser.cpp
-  controls/asiUI_XdeUtils.cpp
-)
-
-#------------------------------------------------------------------------------
-# Salome classes
-#------------------------------------------------------------------------------
-
-set (salome_H_FILES
-  salome/QDS.h
-  salome/QDS_Validator.h
-  salome/Qtx.h
-  salome/SUIT_TreeSync.h
-)
-set (salome_H_UI_FILES
   salome/QDS_CheckBox.h
   salome/QDS_ComboBox.h
   salome/QDS_Datum.h
@@ -131,38 +56,6 @@ set (salome_H_UI_FILES
   salome/QtxDoubleSpinBox.h
   salome/QtxIntSpinBox.h
   salome/SUIT_PopupClient.h
-)
-set (salome_CPP_FILES 
-  salome/QDS.cxx
-  salome/QDS_CheckBox.cxx
-  salome/QDS_ComboBox.cxx
-  salome/QDS_Datum.cxx
-  salome/QDS_LineEdit.cxx
-  salome/QDS_RadioBox.cxx
-  salome/QDS_SpinBox.cxx
-  salome/QDS_SpinBoxDbl.cxx
-  salome/QDS_TextEdit.cxx
-  salome/QDS_Validator.cxx
-  salome/Qtx.cxx
-  salome/QtxColorButton.cxx
-  salome/QtxComboBox.cxx
-  salome/QtxDoubleSpinBox.cxx
-  salome/QtxIntSpinBox.cxx
-  salome/SUIT_PopupClient.cxx
-)
-
-#------------------------------------------------------------------------------
-# Datums
-#------------------------------------------------------------------------------
-
-set (datum_H_FILES
-  datum/asiUI_DatumClipboardTableData.h
-  datum/asiUI_DatumClipboardTool.h
-  datum/asiUI_DatumFormat.h
-  datum/asiUI_DatumViewApi.h
-  datum/asiUI_DatumViewItem.h
-)
-set (datum_H_UI_FILES
   datum/asiUI_Datum.h
   datum/asiUI_DatumCheckBox.h
   datum/asiUI_DatumColorEdit.h
@@ -185,49 +78,6 @@ set (datum_H_UI_FILES
   datum/asiUI_DatumViewBase.h
   datum/asiUI_DatumViewDelegate.h
   datum/asiUI_DatumViewModel.h
-)
-set (datum_CPP_FILES 
-  datum/asiUI_Datum.cpp
-  datum/asiUI_DatumCheckBox.cpp
-  datum/asiUI_DatumClipboardTableData.cpp
-  datum/asiUI_DatumClipboardTool.cpp
-  datum/asiUI_DatumColorEdit.cpp
-  datum/asiUI_DatumColorItem.cpp
-  datum/asiUI_DatumComboBox.cpp
-  datum/asiUI_DatumCustomSelector.cpp
-  datum/asiUI_DatumDateEdit.cpp
-  datum/asiUI_DatumDelegate.cpp
-  datum/asiUI_DatumFormat.cpp
-  datum/asiUI_DatumItemEditor.cpp
-  datum/asiUI_DatumLabel.cpp
-  datum/asiUI_DatumLineEdit.cpp
-  datum/asiUI_DatumPathEdit.cpp
-  datum/asiUI_DatumPathItem.cpp
-  datum/asiUI_DatumRadioBox.cpp
-  datum/asiUI_DatumSelector.cpp
-  datum/asiUI_DatumSpinBox.cpp
-  datum/asiUI_DatumSpinBoxDbl.cpp
-  datum/asiUI_DatumTable.cpp
-  datum/asiUI_DatumTableInternals.cpp
-  datum/asiUI_DatumTextEdit.cpp
-  datum/asiUI_DatumViewBase.cpp
-  datum/asiUI_DatumViewItem.cpp
-  datum/asiUI_DatumViewDelegate.cpp
-  datum/asiUI_DatumViewModel.cpp
-)
-
-#------------------------------------------------------------------------------
-# Dialogs
-#------------------------------------------------------------------------------
-
-set (dialogs_H_FILES
-  dialogs/asiUI_DialogCommandsCommandItem.h
-  dialogs/asiUI_DialogCommandsPluginItem.h
-  dialogs/asiUI_DialogCommandsRootItem.h
-  dialogs/asiUI_TclCommandParsed.h
-  dialogs/asiUI_TclPluginToCommands.h
-)
-set (dialogs_H_UI_FILES
   dialogs/asiUI_DialogAnnotation.h
   dialogs/asiUI_DialogBreakDownAssembly.h
   dialogs/asiUI_DialogCommands.h
@@ -253,96 +103,15 @@ set (dialogs_H_UI_FILES
   dialogs/asiUI_DialogTopoGraphDepth.h
   dialogs/asiUI_DialogUntrimSurf.h
   dialogs/asiUI_DialogXdeSummary.h
-)
-set (dialogs_CPP_FILES
-  dialogs/asiUI_DialogAnnotation.cpp
-  dialogs/asiUI_DialogBreakDownAssembly.cpp
-  dialogs/asiUI_DialogCommands.cpp
-  dialogs/asiUI_DialogCommandsCommandItem.cpp
-  dialogs/asiUI_DialogConvertToBezier.cpp
-  dialogs/asiUI_DialogCommandsDelegate.cpp
-  dialogs/asiUI_DialogCommandsPluginItem.cpp
-  dialogs/asiUI_DialogCommandsRootItem.cpp
-  dialogs/asiUI_DialogDump.cpp
-  dialogs/asiUI_DialogEuler.cpp
-  dialogs/asiUI_DialogFeatureComments.cpp
-  dialogs/asiUI_DialogFindEdge.cpp
-  dialogs/asiUI_DialogFindFace.cpp
-  dialogs/asiUI_DialogFindVertex.cpp
-  dialogs/asiUI_DialogGapFilling.cpp
-  dialogs/asiUI_DialogGeomDef.cpp
-  dialogs/asiUI_DialogJoinSurf.cpp
-  dialogs/asiUI_DialogMakeFlange.cpp
-  dialogs/asiUI_DialogOCAFDump.cpp
-  dialogs/asiUI_DialogPipelines.cpp
-  dialogs/asiUI_DialogRefineTessellation.cpp
-  dialogs/asiUI_DialogSewing.cpp
-  dialogs/asiUI_DialogSmoothAngleTol.cpp
-  dialogs/asiUI_DialogSTEP.cpp
-  dialogs/asiUI_DialogSTEPDelegate.cpp
-  dialogs/asiUI_DialogTopoGraphDepth.cpp
-  dialogs/asiUI_DialogUntrimSurf.cpp
-  dialogs/asiUI_DialogXdeSummary.cpp
-)
-
-if (USE_MOBIUS)
-  list(APPEND dialogs_H_UI_FILES dialogs/asiUI_DialogAppSurf.h)
-  list(APPEND dialogs_CPP_FILES  dialogs/asiUI_DialogAppSurf.cpp)
-  list(APPEND dialogs_H_UI_FILES dialogs/asiUI_DialogBuildGordon.h)
-  list(APPEND dialogs_CPP_FILES  dialogs/asiUI_DialogBuildGordon.cpp)
-endif()
-
-#------------------------------------------------------------------------------
-# Graphs
-#------------------------------------------------------------------------------
-
-set (graphs_H_FILES
-  graphs/asiUI_AAGAdaptor.h
-  graphs/asiUI_HistoryGraphAdaptor.h
-  graphs/asiUI_TopoGraphAdaptor.h
-)
-set (graphs_H_UI_FILES
+  dialogs/asiUI_DialogAppSurf.h
+  dialogs/asiUI_DialogBuildGordon.h
   graphs/asiUI_DependencyGraph.h
   graphs/asiUI_DependencyGraphItem.h
   graphs/asiUI_HistoryGraph.h
   graphs/asiUI_HistoryGraphItem.h
   graphs/asiUI_PartGraph.h
   graphs/asiUI_PartGraphItem.h
-)
-set (graphs_CPP_FILES 
-  graphs/asiUI_AAGAdaptor.cpp
-  graphs/asiUI_DependencyGraph.cpp
-  graphs/asiUI_DependencyGraphItem.cpp
-  graphs/asiUI_HistoryGraph.cpp
-  graphs/asiUI_HistoryGraphAdaptor.cpp
-  graphs/asiUI_HistoryGraphItem.cpp
-  graphs/asiUI_PartGraph.cpp
-  graphs/asiUI_PartGraphItem.cpp
-  graphs/asiUI_TopoGraphAdaptor.cpp
-)
-
-#------------------------------------------------------------------------------
-# Plots
-#------------------------------------------------------------------------------
-
-set (plots_H_UI_FILES
   plots/asiUI_Plot2d.h
-)
-set (plots_CPP_FILES 
-  plots/asiUI_Plot2d.cpp
-)
-
-#------------------------------------------------------------------------------
-# Interaction
-#------------------------------------------------------------------------------
-
-set (interaction_H_FILES
-  interaction/asiUI_PickEdgeCallback.h
-  interaction/asiUI_PickFacetCallback.h
-  interaction/asiUI_RotationCallback.h
-  interaction/asiUI_ViewerCallback.h
-)
-set (interaction_H_UI_FILES
   interaction/asiUI_AddCurveHandleCallback.h
   interaction/asiUI_BaseCurveCallback.h
   interaction/asiUI_MoveCurveHandleCallback.h
@@ -351,72 +120,12 @@ set (interaction_H_UI_FILES
   interaction/asiUI_PickCallback.h
   interaction/asiUI_PickContourCallback.h
   interaction/asiUI_PickCurveCallback.h
-)
-set (interaction_CPP_FILES 
-  interaction/asiUI_AddCurveHandleCallback.cpp
-  interaction/asiUI_BaseCurveCallback.cpp
-  interaction/asiUI_MoveCurveHandleCallback.cpp
-  interaction/asiUI_PartCallback.cpp
-  interaction/asiUI_PDomainCallback.cpp
-  interaction/asiUI_PickCallback.cpp
-  interaction/asiUI_PickContourCallback.cpp
-  interaction/asiUI_PickCurveCallback.cpp
-  interaction/asiUI_PickEdgeCallback.cpp
-  interaction/asiUI_PickFacetCallback.cpp
-  interaction/asiUI_RotationCallback.cpp
-  interaction/asiUI_ViewerCallback.cpp
-)
-
-#------------------------------------------------------------------------------
-# Utilities
-#------------------------------------------------------------------------------
-
-set (utils_H_FILES
-  utils/asiUI_BatchFacilities.h
-  utils/asiUI_BatchNotifier.h
-  utils/asiUI_Common.h
-  utils/asiUI_CommonFacilities.h
-  utils/asiUI_DataAdaptor.h
-  utils/asiUI_IV.h
-  utils/asiUI_Logger.h
-  utils/asiUI_OverrideCursor.h
-  utils/asiUI_PrimDataAdaptor.h
-)
-set (utils_H_UI_FILES
   utils/asiUI_InputEventFilter.h
   utils/asiUI_OverrideCursor.h
   utils/asiUI_PrimDataView.h
   utils/asiUI_ProgressListener.h
   utils/asiUI_ProgressNotifier.h
   utils/asiUI_UnitManager.h
-)
-set (utils_CPP_FILES
-  utils/asiUI_BatchFacilities.cpp
-  utils/asiUI_BatchNotifier.cpp
-  utils/asiUI_Common.cpp
-  utils/asiUI_CommonFacilities.cpp
-  utils/asiUI_DataAdaptor.cpp
-  utils/asiUI_InputEventFilter.cpp
-  utils/asiUI_IV.cpp
-  utils/asiUI_Logger.cpp
-  utils/asiUI_OverrideCursor.cpp
-  utils/asiUI_PrimDataAdaptor.cpp
-  utils/asiUI_PrimDataView.cpp
-  utils/asiUI_ProgressListener.cpp
-  utils/asiUI_ProgressNotifier.cpp
-  utils/asiUI_UnitManager.cpp
-)
-
-if (USE_MOBIUS)
-  list(APPEND utils_H_FILES   utils/asiUI_MobiusProgressNotifier.h)
-  list(APPEND utils_CPP_FILES utils/asiUI_MobiusProgressNotifier.cpp)
-endif()
-
-#------------------------------------------------------------------------------
-# Viewers
-#------------------------------------------------------------------------------
-
-set (viewers_H_UI_FILES
   viewers/asiUI_Viewer.h
   viewers/asiUI_Viewer3dListener.h
   viewers/asiUI_ViewerCurve2d.h
@@ -430,70 +139,34 @@ set (viewers_H_UI_FILES
   viewers/asiUI_ViewerPart.h
   viewers/asiUI_ViewerPartListener.h
   viewers/asiUI_VtkWindow.h
-)
-set (viewers_CPP_FILES
-  viewers/asiUI_Viewer.cpp
-  viewers/asiUI_Viewer3dListener.cpp
-  viewers/asiUI_ViewerCurve2d.cpp
-  viewers/asiUI_ViewerDomain.cpp
-  viewers/asiUI_ViewerDomainListener.cpp
-  viewers/asiUI_ViewerFuncUnivariate.cpp
-  viewers/asiUI_ViewerHost.cpp
-  viewers/asiUI_ViewerHostListener.cpp
-  viewers/asiUI_AsmExplorer.cpp
-  viewers/asiUI_ViewerAsm.cpp
-  viewers/asiUI_ViewerPart.cpp
-  viewers/asiUI_ViewerPartListener.cpp
-  viewers/asiUI_VtkWindow.cpp
-)
-
-#------------------------------------------------------------------------------
-# OCAF Browser
-#------------------------------------------------------------------------------
-
-set (caf_browser_H_UI_FILES
   caf_browser/DFBrowser_QTGUI2.h
 )
 
-set (caf_browser_H_FILES
-  caf_browser/DFBrowser.hxx
-  caf_browser/DFBrowser_Attr.hxx
-  caf_browser/DFBrowser_AttrNode.hxx
-  caf_browser/DFBrowser_AttrPrs.hxx
-  caf_browser/DFBrowser_Colors.hxx
-  caf_browser/DFBrowser_DFNode.hxx
-  caf_browser/DFBrowser_DFTree.hxx
-  caf_browser/DFBrowser_GUI.hxx
-  caf_browser/DFBrowser_LabelNode.hxx
-  caf_browser/DFBrowser_Level.hxx
-  caf_browser/DFBrowser_ListNode.hxx
-  caf_browser/DFBrowser_NodeType.hxx
-  caf_browser/DFBrowser_NSNode.hxx
-  caf_browser/DFBrowser_Picture.hxx
-  caf_browser/DFBrowser_PtrGUI.hxx
-  caf_browser/DFBrowser_PtrQTGUI.hxx
-  caf_browser/DFBrowser_PtrQTGUIMOC.hxx
-  caf_browser/DFBrowser_QTGUI.hxx
-)
+add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES})
 
 #------------------------------------------------------------------------------
+# Dependencies
+#------------------------------------------------------------------------------
 
-set (caf_browser_CPP_FILES
-  caf_browser/DFBrowser.cxx
-  caf_browser/DFBrowser_Attr.cxx
-  caf_browser/DFBrowser_AttrNode.cxx
-  caf_browser/DFBrowser_DFNode.cxx
-  caf_browser/DFBrowser_DFTree.cxx
-  caf_browser/DFBrowser_GUI.cxx
-  caf_browser/DFBrowser_LabelNode.cxx
-  caf_browser/DFBrowser_ListNode.cxx
-  caf_browser/DFBrowser_NSNode.cxx
-  caf_browser/DFBrowser_QTGUI.cxx
-  caf_browser/DFBrowser_QTGUI2.cxx
+## Own LIBS
+LINK_TO(
+  asiTcl
+  asiAlgo
+  asiActiveData
+  asiSmm
+  asiAsm
+  asiData
+  asiVisu
+  asiVisuAsm
+  asiEngine
 )
 
-#------------------------------------------------------------------------------
-set (OCCT_LIB_FILES
+LINK_MOBIUS(
+  mobiusCore
+  mobiusPoly
+)
+
+LINK_OCCT(
   TKernel
   TKMath
   TKBRep
@@ -526,374 +199,34 @@ set (OCCT_LIB_FILES
   TKVCAF
   TKOpenGl
 )
-#------------------------------------------------------------------------------
-find_package(VTK REQUIRED COMPONENTS 
+
+LINK_VTK(
   CommonCore
   CommonDataModel
-  ChartsCore  
+  ChartsCore
   GUISupportQt
   InfovisLayout
-  IOExportGL2PS 
+  IOExportGL2PS
   ViewsContext2D
   ViewsCore
   ViewsInfovis
   RenderingContextOpenGL2
 )
 
-#------------------------------------------------------------------------------
-# Add sources
-#------------------------------------------------------------------------------
-
-foreach (FILE ${H_FILES})
-  set (src_files ${src_files} ${FILE})
-  source_group ("Header Files" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${controls_H_FILES})
-  source_group ("Header Files\\Controls" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${controls_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-
-  message (STATUS "... Info: next header file ${FILE}")
-  source_group ("Header Files\\Controls" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${controls_CPP_FILES})
-  source_group ("Source Files\\Controls" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${salome_H_FILES})
-  source_group ("Header Files\\Salome" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${salome_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Salome" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${salome_CPP_FILES})
-  source_group ("Source Files\\Salome" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${datum_H_FILES})
-  source_group ("Header Files\\Datum" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${dialogs_H_FILES})
-  source_group ("Header Files\\Dialogs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${datum_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Datum" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${datum_CPP_FILES})
-  source_group ("Source Files\\Datum" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${dialogs_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Dialogs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${dialogs_CPP_FILES})
-  source_group ("Source Files\\Dialogs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${graphs_H_FILES})
-  source_group ("Header Files\\Graphs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${graphs_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Graphs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${graphs_CPP_FILES})
-  source_group ("Source Files\\Graphs" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${plots_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Plots" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${plots_CPP_FILES})
-  source_group ("Source Files\\Plots" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${interaction_H_FILES})
-  source_group ("Header Files\\Interaction" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${interaction_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Interaction" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${interaction_CPP_FILES})
-  source_group ("Source Files\\Interaction" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${utils_H_FILES})
-  source_group ("Header Files\\Utilities" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${utils_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Utilities" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${utils_CPP_FILES})
-  source_group ("Source Files\\Utilities" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${viewers_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-  source_group ("Header Files\\Viewers" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${viewers_CPP_FILES})
-  source_group ("Source Files\\Viewers" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${caf_browser_H_FILES})
-  source_group ("Header Files\\OCAF Browser" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${caf_browser_H_UI_FILES})
-  set (src_files ${src_files} ${FILE})
-  #
-  unset (MOC_FILE)
-  qt_wrap_cpp(MOC_FILE ${FILE})
-  message (STATUS "... Info: next MOC file ${MOC_FILE}")
-  set (ui_moc_files ${ui_moc_files} ${MOC_FILE})
-  #
-  source_group ("Generated" FILES "${MOC_FILE}")
-
-  message (STATUS "... Info: next header file ${FILE}")
-  source_group ("Header Files\\OCAF Browser" FILES "${FILE}")
-endforeach (FILE)
-
-foreach (FILE ${caf_browser_CPP_FILES})
-  source_group ("Source Files\\OCAF Browser" FILES "${FILE}")
-endforeach (FILE)
-
-#------------------------------------------------------------------------------
-# Configure includes
-#------------------------------------------------------------------------------
-
-# Create include variable
-set (asiUI_include_dir_loc "${CMAKE_CURRENT_SOURCE_DIR};\
-  ${CMAKE_CURRENT_SOURCE_DIR}/controls;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/datum;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/dialogs;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/graphs;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/plots;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/salome;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/interaction;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/utils;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/caf_browser;\
-  ${CMAKE_CURRENT_SOURCE_DIR}/viewers;")
-#
-set (asiUI_include_dir ${asiUI_include_dir_loc} PARENT_SCOPE)
-
-include_directories ( SYSTEM
-                      ${asiUI_include_dir_loc}
-                      ${asiActiveData_include_dir}
-                      ${asiTcl_include_dir}
-                      ${asiAlgo_include_dir}
-                      ${asiSmm_include_dir}
-                      ${asiAsm_include_dir}
-                      ${asiData_include_dir}
-                      ${asiVisu_include_dir}
-                      ${asiVisuAsm_include_dir}
-                      ${asiEngine_include_dir}
-                      ${3RDPARTY_OCCT_INCLUDE_DIR}
-                      ${3RDPARTY_tcl_INCLUDE_DIR}
-                      ${3RDPARTY_EIGEN_DIR} )
-
-if (USE_MOBIUS)
-  include_directories(SYSTEM ${3RDPARTY_mobius_INCLUDE_DIR})
-endif()
-
-#------------------------------------------------------------------------------
-# Create library
-#------------------------------------------------------------------------------
-
-add_library (asiUI SHARED
-  ${H_FILES} ${CPP_FILES} ${ui_moc_files}
-  ${controls_H_FILES}     ${controls_H_UI_FILES}    ${controls_CPP_FILES}
-  ${salome_H_FILES}       ${salome_H_UI_FILES}      ${salome_CPP_FILES}
-  ${datum_H_FILES}        ${datum_H_UI_FILES}       ${datum_CPP_FILES}
-  ${dialogs_H_FILES}      ${dialogs_H_UI_FILES}     ${dialogs_CPP_FILES}
-  ${graphs_H_FILES}       ${graphs_H_UI_FILES}      ${graphs_CPP_FILES}
-  ${plots_H_FILES}        ${plots_H_UI_FILES}       ${plots_CPP_FILES}
-  ${interaction_H_FILES}  ${interaction_H_UI_FILES} ${interaction_CPP_FILES}
-  ${utils_H_FILES}        ${utils_H_UI_FILES}       ${utils_CPP_FILES}
-  ${viewers_H_FILES}      ${viewers_H_UI_FILES}     ${viewers_CPP_FILES}
-  ${caf_browser_H_FILES}  ${caf_browser_H_UI_FILES} ${caf_browser_CPP_FILES}
+## QT
+LINK_QT(
+  Core
+  Widgets
+	Gui
+  OpenGLWidgets
 )
 
-#------------------------------------------------------------------------------
-# Dependencies
-#------------------------------------------------------------------------------
+LINK_TBB()
 
-## Own LIBS
-target_link_libraries(asiUI asiTcl asiAlgo asiSmm asiAsm asiData asiVisu asiVisuAsm asiEngine)
-
-## QT
-target_link_libraries(asiUI Qt6::Core Qt6::Widgets Qt6::OpenGLWidgets)
-
-## TBB
-if (3RDPARTY_tbb_LIBRARY_DIR_DEBUG)
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR_DEBUG})
-else()
-  link_directories(${3RDPARTY_tbb_LIBRARY_DIR})
-endif()
-
-## OCCT
-foreach (LIB_FILE ${OCCT_LIB_FILES})
-  if (WIN32)
-    set (LIB_FILENAME "${LIB_FILE}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-  else()
-    set (LIB_FILENAME "lib${LIB_FILE}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  endif()
-
-  if (3RDPARTY_OCCT_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME}")
-    target_link_libraries (asiUI debug ${3RDPARTY_OCCT_LIBRARY_DIR_DEBUG}/${LIB_FILENAME})
-    target_link_libraries (asiUI optimized ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  else()
-    target_link_libraries (asiUI ${3RDPARTY_OCCT_LIBRARY_DIR}/${LIB_FILENAME})
-  endif()
-endforeach()
-
-## VTK
-# Linkage will proceed with headers configuration as well.
-target_link_libraries(${PROJECT_NAME} ${VTK_LIBRARIES})
-
-# Auto initialization of objects factories.
-vtk_module_autoinit(TARGETS ${PROJECT_NAME} MODULES ${VTK_LIBRARIES})
+LINK_TCL()
 
 #------------------------------------------------------------------------------
-# Installation of Analysis Situs as a software
+# Installation
 #------------------------------------------------------------------------------
 
-if (NOT BUILD_ALGO_ONLY)
-  install (TARGETS asiUI CONFIGURATIONS Release        RUNTIME DESTINATION bin  LIBRARY DESTINATION bin  COMPONENT Runtime)
-  install (TARGETS asiUI CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini LIBRARY DESTINATION bini COMPONENT Runtime)
-  install (TARGETS asiUI CONFIGURATIONS Debug          RUNTIME DESTINATION bind LIBRARY DESTINATION bind COMPONENT Runtime)
-endif()
-
-#------------------------------------------------------------------------------
-# Installation of Analysis Situs as a framework
-#------------------------------------------------------------------------------
-
-install (TARGETS asiUI
-         CONFIGURATIONS Release
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bin COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library)
-
-install (TARGETS asiUI
-         CONFIGURATIONS RelWithDebInfo
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bini COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library)
-
-install (TARGETS asiUI
-         CONFIGURATIONS Debug
-         RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bind COMPONENT Runtime
-         ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library
-         LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library)
-
-if (MSVC)
-  install (FILES ${PROJECT_BINARY_DIR}/../../${PLATFORM}${COMPILER_BITNESS}/${COMPILER}/bind/asiUI.pdb DESTINATION ${SDK_INSTALL_SUBDIR}bind CONFIGURATIONS Debug)
-endif()
-
-install (FILES ${H_FILES}                DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${controls_H_FILES}       DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${controls_H_UI_FILES}    DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${salome_H_FILES}         DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${salome_H_UI_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${datum_H_FILES}          DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${datum_H_UI_FILES}       DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${dialogs_H_FILES}        DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${dialogs_H_UI_FILES}     DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${graphs_H_FILES}         DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${graphs_H_UI_FILES}      DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${plots_H_UI_FILES}       DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${interaction_H_FILES}    DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${interaction_H_UI_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${utils_H_FILES}          DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${utils_H_UI_FILES}       DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${viewers_H_FILES}        DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${viewers_H_UI_FILES}     DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${caf_browser_H_FILES}    DESTINATION ${SDK_INSTALL_SUBDIR}include)
-install (FILES ${caf_browser_H_UI_FILES} DESTINATION ${SDK_INSTALL_SUBDIR}include)
+INSTALL_PROJECT()
