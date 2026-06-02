@@ -74,11 +74,6 @@ LINK_TBB()
 
 INSTALL_PROJECT()
 
-install (FILES resources/Plugin    CONFIGURATIONS Release DESTINATION bin/resources)
-install (FILES resources/Resources CONFIGURATIONS Release DESTINATION bin/resources)
-
-install (FILES resources/Plugin    CONFIGURATIONS RelWithDebInfo DESTINATION bini/resources)
-install (FILES resources/Resources CONFIGURATIONS RelWithDebInfo DESTINATION bini/resources)
-
-install (FILES resources/Plugin    CONFIGURATIONS Debug DESTINATION bind/resources)
-install (FILES resources/Resources CONFIGURATIONS Debug DESTINATION bind/resources)
+DEFINE_CONF_SUFFIX()
+install (FILES resources/Plugin    DESTINATION "bin${CONF_SUFFIX}/resources")
+install (FILES resources/Resources DESTINATION "bin${CONF_SUFFIX}/resources")

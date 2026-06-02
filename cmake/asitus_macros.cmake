@@ -1,6 +1,14 @@
 # Useful macro
 
 #-------------------------------------------------------------------------------
+# Name:    DEFINE_CONF_SUFFIX
+# Purpose: Defines suffix symbol for corresponding configurations and folders - bin, bind, bini and etc.
+#-------------------------------------------------------------------------------
+macro (DEFINE_CONF_SUFFIX)
+  set(CONF_SUFFIX "$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>")
+endmacro()
+
+#-------------------------------------------------------------------------------
 # Name:    LINK_PROJECT_TO_LIBRARIES_SET
 # Purpose: links target with name equal to "PROJECT_NAME" to set of libraries "LIBRARIES"
 #          It is possible to use optional arguments:
@@ -172,6 +180,7 @@ endmacro()
 #          from C++ wrapper library.
 #-------------------------------------------------------------------------------
 macro (ASITUS_DEFINE_CSHARP_LIBRARY WRAPPER_NAME)
+  DEFINE_CONF_SUFFIX()
 
   file(GLOB files "${CMAKE_CURRENT_LIST_DIR}/*.cs")
   foreach(file ${files})
@@ -188,25 +197,12 @@ macro (ASITUS_DEFINE_CSHARP_LIBRARY WRAPPER_NAME)
     set_property(TARGET ${PROJECT_NAME} PROPERTY VS_DOTNET_TARGET_FRAMEWORK_VERSION "${CSHARP_FRAMEWORK_VERSION}")
 
     if (NOT BUILD_ALGO_ONLY)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Release        RUNTIME DESTINATION bin  LIBRARY DESTINATION bin  COMPONENT Runtime)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini LIBRARY DESTINATION bini COMPONENT Runtime)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Debug          RUNTIME DESTINATION bind LIBRARY DESTINATION bind COMPONENT Runtime)
+      install (TARGETS ${PROJECT_NAME} RUNTIME DESTINATION "bin${CONF_SUFFIX}" LIBRARY DESTINATION "bin${CONF_SUFFIX}" COMPONENT Runtime)
     endif()
 
     install (TARGETS ${PROJECT_NAME}
-             CONFIGURATIONS Release
-             RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bin COMPONENT Runtime
-             LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library)
-
-    install (TARGETS ${PROJECT_NAME}
-             CONFIGURATIONS RelWithDebInfo
-             RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bini COMPONENT Runtime
-             LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library)
-
-    install (TARGETS ${PROJECT_NAME}
-             CONFIGURATIONS Debug
-             RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bind COMPONENT Runtime
-             LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library)
+             RUNTIME DESTINATION "${SDK_INSTALL_SUBDIR}bin${CONF_SUFFIX}" COMPONENT Runtime
+             LIBRARY DESTINATION "${SDK_INSTALL_SUBDIR}lib${CONF_SUFFIX}" COMPONENT Library)
   else()
     configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/csharpLib.csproj.in" "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.csproj")
 
@@ -223,15 +219,11 @@ macro (ASITUS_DEFINE_CSHARP_LIBRARY WRAPPER_NAME)
 
     if (NOT BUILD_ALGO_ONLY)
       # Install library.
-      install (FILES "${OUTPUT}" CONFIGURATIONS Release        DESTINATION bin)
-      install (FILES "${OUTPUT}" CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-      install (FILES "${OUTPUT}" CONFIGURATIONS Debug          DESTINATION bind)
+      install (FILES "${OUTPUT}" DESTINATION "bin${CONF_SUFFIX}")
     endif()
 
     # Install to SDK.
-    install (FILES "${OUTPUT}" CONFIGURATIONS Release        DESTINATION ${SDK_INSTALL_SUBDIR}bin)
-    install (FILES "${OUTPUT}" CONFIGURATIONS RelWithDebInfo DESTINATION ${SDK_INSTALL_SUBDIR}bini)
-    install (FILES "${OUTPUT}" CONFIGURATIONS Debug          DESTINATION ${SDK_INSTALL_SUBDIR}bind)
+    install (FILES "${OUTPUT}" DESTINATION "${SDK_INSTALL_SUBDIR}bin${CONF_SUFFIX}")
   endif()
 endmacro()
 
@@ -240,6 +232,8 @@ endmacro()
 # Purpose: Defines C# executable which uses implemented in corresponding C# library methods.
 #-------------------------------------------------------------------------------
 macro (ASITUS_DEFINE_CSHARP_SAMPLE_EXECUTABLE LIB_NAME)
+  DEFINE_CONF_SUFFIX()
+
   set (CS_FILES "${PROJECT_NAME}.cs")
 
   if (WIN32)
@@ -252,9 +246,7 @@ macro (ASITUS_DEFINE_CSHARP_SAMPLE_EXECUTABLE LIB_NAME)
     set_property(TARGET ${PROJECT_NAME} PROPERTY VS_DOTNET_TARGET_FRAMEWORK_VERSION "${CSHARP_FRAMEWORK_VERSION}")
 
     if (NOT BUILD_ALGO_ONLY)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Release        RUNTIME DESTINATION bin  LIBRARY DESTINATION bin  COMPONENT Runtime)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini LIBRARY DESTINATION bini COMPONENT Runtime)
-      install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Debug          RUNTIME DESTINATION bind LIBRARY DESTINATION bind COMPONENT Runtime)
+      install (TARGETS ${PROJECT_NAME} RUNTIME DESTINATION "bin${CONF_SUFFIX}" LIBRARY DESTINATION "bin${CONF_SUFFIX}" COMPONENT Runtime)
     endif()
   else()
     # For configure_file.
@@ -278,14 +270,10 @@ macro (ASITUS_DEFINE_CSHARP_SAMPLE_EXECUTABLE LIB_NAME)
 
     if (NOT BUILD_ALGO_ONLY)
       # Install dll and json files.
-      install (FILES "${OUTPUT}" "${OUTPUT_JSON}" CONFIGURATIONS Release        DESTINATION bin)
-      install (FILES "${OUTPUT}" "${OUTPUT_JSON}" CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-      install (FILES "${OUTPUT}" "${OUTPUT_JSON}" CONFIGURATIONS Debug          DESTINATION bind)
+      install (FILES "${OUTPUT}" "${OUTPUT_JSON}" DESTINATION "bin${CONF_SUFFIX}")
 
       # Install executable.
-      install (FILES "${OUTPUT_EXE}" CONFIGURATIONS Release        DESTINATION bin  PERMISSIONS OWNER_EXECUTE GROUP_EXECUTE WORLD_EXECUTE)
-      install (FILES "${OUTPUT_EXE}" CONFIGURATIONS RelWithDebInfo DESTINATION bini PERMISSIONS OWNER_EXECUTE GROUP_EXECUTE WORLD_EXECUTE)
-      install (FILES "${OUTPUT_EXE}" CONFIGURATIONS Debug          DESTINATION bind PERMISSIONS OWNER_EXECUTE GROUP_EXECUTE WORLD_EXECUTE)
+      install (FILES "${OUTPUT_EXE}" DESTINATION "bin${CONF_SUFFIX}" PERMISSIONS OWNER_EXECUTE GROUP_EXECUTE WORLD_EXECUTE)
     endif()
   endif()
 endmacro()
@@ -393,14 +381,18 @@ endmacro()
 # Purpose: Installs current project's runtime output files.
 #-------------------------------------------------------------------------------
 macro (INSTALL_PROJECT_AS_PLUGIN)
-  if (MSVC)
-    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION bini/asi-plugins CONFIGURATIONS RelWithDebInfo)
-    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION bind/asi-plugins CONFIGURATIONS Debug)
+  DEFINE_CONF_SUFFIX()
+
+  set (SUBDIR "")
+  if (CMAKE_CURRENT_SOURCE_DIR MATCHES "/ext/")
+    set (SUBDIR "/asi-plugins")
   endif()
 
-  install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Release        RUNTIME DESTINATION bin/asi-plugins  LIBRARY DESTINATION bin/asi-plugins  COMPONENT Runtime)
-  install (TARGETS ${PROJECT_NAME} CONFIGURATIONS RelWithDebInfo RUNTIME DESTINATION bini/asi-plugins LIBRARY DESTINATION bini/asi-plugins COMPONENT Runtime)
-  install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Debug          RUNTIME DESTINATION bind/asi-plugins LIBRARY DESTINATION bind/asi-plugins COMPONENT Runtime)
+  if (MSVC)
+    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION "bin${CONF_SUFFIX}${SUBDIR}" CONFIGURATIONS RelWithDebInfo Debug)
+  endif()
+
+  install (TARGETS ${PROJECT_NAME} RUNTIME DESTINATION "bin${CONF_SUFFIX}${SUBDIR}" LIBRARY DESTINATION "bin${CONF_SUFFIX}${SUBDIR}" COMPONENT Runtime)
 endmacro()
 
 #-------------------------------------------------------------------------------
@@ -408,9 +400,9 @@ endmacro()
 # Purpose: Installs current project's output files.
 #-------------------------------------------------------------------------------
 macro (INSTALL_PROJECT)
-   #------------------------------------------------------------------------------
-   # Install as plugin for Analysis Situs
-   #------------------------------------------------------------------------------
+  #------------------------------------------------------------------------------
+  # Install as plugin for Analysis Situs
+  #------------------------------------------------------------------------------
   if (NOT BUILD_ALGO_ONLY)
     INSTALL_PROJECT_AS_PLUGIN()
   endif()
@@ -419,27 +411,15 @@ macro (INSTALL_PROJECT)
   # Install as SDK
   #------------------------------------------------------------------------------
 
-  install (TARGETS ${PROJECT_NAME}
-           CONFIGURATIONS Release
-           RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bin COMPONENT Runtime
-           ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library
-           LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}lib COMPONENT Library)
+  DEFINE_CONF_SUFFIX()
 
   install (TARGETS ${PROJECT_NAME}
-           CONFIGURATIONS RelWithDebInfo
-           RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bini COMPONENT Runtime
-           ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library
-           LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libi COMPONENT Library)
-
-  install (TARGETS ${PROJECT_NAME}
-           CONFIGURATIONS Debug
-           RUNTIME DESTINATION ${SDK_INSTALL_SUBDIR}bind COMPONENT Runtime
-           ARCHIVE DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library
-           LIBRARY DESTINATION ${SDK_INSTALL_SUBDIR}libd COMPONENT Library)
+           RUNTIME DESTINATION "${SDK_INSTALL_SUBDIR}bin${CONF_SUFFIX}" COMPONENT Runtime
+           ARCHIVE DESTINATION "${SDK_INSTALL_SUBDIR}lib${CONF_SUFFIX}" COMPONENT Library
+           LIBRARY DESTINATION "${SDK_INSTALL_SUBDIR}lib${CONF_SUFFIX}" COMPONENT Library)
 
   if (MSVC)
-    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION ${SDK_INSTALL_SUBDIR}bini CONFIGURATIONS RelWithDebInfo)
-    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION ${SDK_INSTALL_SUBDIR}bind CONFIGURATIONS Debug)
+    install (FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION "${SDK_INSTALL_SUBDIR}bin${CONF_SUFFIX}" CONFIGURATIONS RelWithDebInfo Debug)
   endif()
 
   install (FILES ${HEADERS_TO_INSTALL} DESTINATION ${SDK_INSTALL_SUBDIR}include)
@@ -450,8 +430,9 @@ endmacro()
 # Purpose: Installs current project's runtime output files.
 #-------------------------------------------------------------------------------
 macro (INSTALL_RUNTIME)
-  install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Release RUNTIME DESTINATION bin  COMPONENT Runtime)
-  install (TARGETS ${PROJECT_NAME} CONFIGURATIONS Debug   RUNTIME DESTINATION bind COMPONENT Runtime)
+  DEFINE_CONF_SUFFIX()
+
+  install (TARGETS ${PROJECT_NAME} RUNTIME DESTINATION "bin${CONF_SUFFIX}" COMPONENT Runtime)
 
   set (SH_NAME "${PROJECT_NAME}.sh")
   string(REGEX REPLACE "Exe\\.sh$" "" SH_NAME_WO_EXE "${SH_NAME}")
@@ -461,19 +442,11 @@ macro (INSTALL_RUNTIME)
       set (SH_NAME "${SH_NAME_WO_EXE}")
     endif()
 
-    install (FILES          ${SH_NAME}
-             CONFIGURATIONS Release
-             DESTINATION    bin
-             PERMISSIONS    OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                            GROUP_EXECUTE GROUP_READ
-                            WORLD_EXECUTE WORLD_READ)
-
-    install (FILES          ${SH_NAME}
-             CONFIGURATIONS Debug
-             DESTINATION    bind
-             PERMISSIONS    OWNER_EXECUTE OWNER_WRITE OWNER_READ
-                            GROUP_EXECUTE GROUP_READ
-                            WORLD_EXECUTE WORLD_READ)
+    install (FILES       ${SH_NAME}
+             DESTINATION "bin${CONF_SUFFIX}"
+             PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ
+                         GROUP_EXECUTE GROUP_READ
+                         WORLD_EXECUTE WORLD_READ)
   endif()
 endmacro()
 
@@ -483,9 +456,11 @@ endmacro()
 #-------------------------------------------------------------------------------
 macro (INSTALL_TEST)
   if (WIN32)
+    DEFINE_CONF_SUFFIX()
+
     install(TARGETS ${PROJECT_NAME}
-            RUNTIME DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
-            LIBRARY DESTINATION "bin$<$<CONFIG:Debug>:d>$<$<CONFIG:RelWithDebInfo>:i>"
+            RUNTIME DESTINATION "bin${CONF_SUFFIX}"
+            LIBRARY DESTINATION "bin${CONF_SUFFIX}"
             COMPONENT Runtime)
   endif()
 endmacro()

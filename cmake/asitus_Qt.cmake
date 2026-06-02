@@ -52,8 +52,8 @@ if (NOT BUILD_ALGO_ONLY)
     install (FILES ${3RDPARTY_QT_DIR}/bin/Qt6OpenGLWidgets${conf_suffix}.dll DESTINATION bin${conf_suffix})
     install (FILES ${3RDPARTY_QT_DIR}/bin/Qt6OpenGL${conf_suffix}.dll        DESTINATION bin${conf_suffix})
 
-    install (DIRECTORY ${3RDPARTY_QT_DIR}/plugins/imageformats/   CONFIGURATIONS RelWithDebInfo DESTINATION bin${conf_suffix}/imageformats/)
-    install (DIRECTORY ${3RDPARTY_QT_DIR}/plugins/platforms/      CONFIGURATIONS RelWithDebInfo DESTINATION bin${conf_suffix}/platforms/)
+    install (DIRECTORY ${3RDPARTY_QT_DIR}/plugins/imageformats DESTINATION bin${conf_suffix})
+    install (DIRECTORY ${3RDPARTY_QT_DIR}/plugins/platforms    DESTINATION bin${conf_suffix})
   endif()
 endif()
 

@@ -123,14 +123,9 @@ if (NOT WIN32)
                       WORLD_EXECUTE WORLD_READ)
 endif()
 
-install (FILES resources/asitus/icon.ico               CONFIGURATIONS Release DESTINATION bin)
-install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS Release DESTINATION bin/resources)
-
-install (FILES resources/asitus/icon.ico               CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS RelWithDebInfo DESTINATION bini/resources)
-
-install (FILES resources/asitus/icon-debug.ico         CONFIGURATIONS Debug DESTINATION bind RENAME icon.ico )
-install (FILES resources/${PROJECT_NAME}Dictionary.xml CONFIGURATIONS Debug DESTINATION bind/resources)
+DEFINE_CONF_SUFFIX()
+install (FILES resources/asitus/icon.ico               DESTINATION "bin${CONF_SUFFIX}")
+install (FILES resources/${PROJECT_NAME}Dictionary.xml DESTINATION "bin${CONF_SUFFIX}/resources")
 
 # Linux desktop integration: .desktop file and icon for taskbar/launcher.
 # Configure the Exec path to point to the actual install location.
