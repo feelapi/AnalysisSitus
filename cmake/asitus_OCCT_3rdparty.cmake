@@ -39,14 +39,13 @@ if (NOT BUILD_ALGO_ONLY)
   DEFINE_CONF_SUFFIX()
 
   if (WIN32)
-    install (FILES
-      ${3RDPARTY_tcl_DIR}/bin/tcl86.dll
-      ${3RDPARTY_tcl_DIR}/lib/tcl8.6/thread2.6.7/thread267.dll
-      ${3RDPARTY_tcl_DIR}/lib/tcl8.6/init.tcl
-      ${3RDPARTY_tcl_DIR}/bin/zlib1.dll
-      ${3RDPARTY_freetype_DIR}/bin/freetype.dll
-      ${3RDPARTY_freeimage_DIR}/bin/FreeImage.dll
-      DESTINATION "bin${CONF_SUFFIX}")
+    install (FILES ${3RDPARTY_tcl_DIR}/bin/tcl86.dll
+      	           ${3RDPARTY_tcl_DIR}/lib/tcl8.6/thread2.6.7/thread267.dll
+      	           ${3RDPARTY_tcl_DIR}/lib/tcl8.6/init.tcl
+                   ${3RDPARTY_tcl_DIR}/bin/zlib1.dll
+                   ${3RDPARTY_freetype_DIR}/bin/freetype.dll
+                   ${3RDPARTY_freeimage_DIR}/bin/FreeImage.dll
+             DESTINATION "bin${CONF_SUFFIX}")
   else()
     install (FILES ${3RDPARTY_tcl_LIBRARY_DIR}/libtcl8.6.so DESTINATION "bin${CONF_SUFFIX}")
   endif()
