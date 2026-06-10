@@ -120,7 +120,7 @@ public:
     NCollection_Sequence<TheObjectType> FindInterferingElements(const ThePointType& thePoint)
     {
       Selector aSelector(thePoint);
-      Select(aSelector);
+      this->Select(aSelector);
       return aSelector.Selected();
     }
   };
