@@ -26,6 +26,7 @@ deps/
 *.sdf
 *.opensdf
 *.log
+*.yaml
 log.txt
 .VSCodeCounter
 CLAUDE.md

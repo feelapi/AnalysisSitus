@@ -54,42 +54,23 @@ message (STATUS "... TBB Include dirs: ${3RDPARTY_TBB_INCLUDE_DIR}")
 message (STATUS "... TBB Library dirs: ${3RDPARTY_TBB_LIBRARY_DIR}")
 message (STATUS "... TBB Binary  dirs: ${3RDPARTY_TBB_DLL_DIR}")
 
-string (REPLACE lib libd 3RDPARTY_TBB_LIBRARY_DIR_DEBUG ${3RDPARTY_TBB_LIBRARY_DIR})
-if (3RDPARTY_TBB_LIBRARY_DIR_DEBUG AND EXISTS "${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}")
-  if (WIN32)
-    if (NOT EXISTS "${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}/tbb12_debug.lib")
-      set (3RDPARTY_TBB_LIBRARY_DIR_DEBUG "" CACHE INTERNAL FORCE)
-    endif()
-  else()
-    if (NOT EXISTS "${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}/libtbb12_debug.so")
-      set (3RDPARTY_TBB_LIBRARY_DIR_DEBUG "" CACHE INTERNAL FORCE)
-    endif()
-  endif()
-endif()
-
-if (WIN32)
-  string (REPLACE bin bind 3RDPARTY_TBB_DLL_DIR_DEBUG ${3RDPARTY_TBB_DLL_DIR})
-  if (3RDPARTY_TBB_DLL_DIR_DEBUG AND EXISTS "${3RDPARTY_TBB_DLL_DIR_DEBUG}")
-    if (NOT EXISTS "${3RDPARTY_TBB_DLL_DIR_DEBUG}/tbb12_debug.dll")
-      set (3RDPARTY_TBB_DLL_DIR_DEBUG "" CACHE INTERNAL FORCE)
-    endif()
-  endif()
-endif()
+# TBB installs Release and Debug libraries to the same directory
+set(3RDPARTY_TBB_LIBRARY_DIR_DEBUG "${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}")
+set(3RDPARTY_TBB_DLL_DIR_DEBUG     "${3RDPARTY_TBB_DLL_DIR}")
 
 message (STATUS "... TBB Debug Library dirs: ${3RDPARTY_TBB_LIBRARY_DIR_DEBUG}")
 message (STATUS "... TBB Debug Binary  dirs: ${3RDPARTY_TBB_DLL_DIR_DEBUG}")
-
 
 #--------------------------------------------------------------------------
 # Installation
 #--------------------------------------------------------------------------
 
 if (NOT BUILD_ALGO_ONLY)
-  if (WIN32)
-    if (USE_THREADING)
-      install (FILES ${3RDPARTY_TBB_DLL_DIR}/tbb12.dll       CONFIGURATIONS Release        DESTINATION bin)
-      install (FILES ${3RDPARTY_TBB_DLL_DIR}/tbb12.dll       CONFIGURATIONS RelWithDebInfo DESTINATION bini)
-      install (FILES ${3RDPARTY_TBB_DLL_DIR}/tbb12_debug.dll CONFIGURATIONS Debug          DESTINATION bind)
-    endif()
+  if (USE_THREADING)
+    set (LIBS
+      tbb12
+    )
+
+    ASITUS_INSTALL_3RDPARTY (LIBS "TBB" "_debug")
   endif()
 endif()

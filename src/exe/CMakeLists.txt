@@ -107,6 +107,13 @@ LINK_QT(
   Widgets
 )
 
+qt_add_resources(RCC_FILE resources/style.qrc)
+# Manually append generated C++ source file to the executable
+target_sources(${PROJECT_NAME} PRIVATE ${RCC_FILE})
+
+source_group("Resources" FILES "resources/style.qrc")
+source_group("Generated" FILES ${RCC_FILE})
+
 LINK_TBB()
 
 #------------------------------------------------------------------------------

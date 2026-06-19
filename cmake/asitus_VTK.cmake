@@ -21,7 +21,7 @@ if (NOT VTK_DIR)
       "${3RDPARTY_DIR}/${VTK_PRODUCT_DIR}/lib/cmake/vtk-*"
   )
 
-  if(VTK_SEARCH_RESULT)
+  if (VTK_SEARCH_RESULT)
       list(GET VTK_SEARCH_RESULT 0 VTK_DETECTED_PATH)
       set(VTK_DIR "${VTK_DETECTED_PATH}" CACHE PATH "Path to VTK cmake config" FORCE)
   else()
@@ -32,7 +32,6 @@ endif()
 message(STATUS "VTK dir : ${VTK_DIR}")
 
 find_package(VTK ${VTK_VERSION})
-
 find_package(VTK REQUIRED COMPONENTS CommonCore)
 
 # Retrieve path to VTK dynamic libraries 
@@ -44,8 +43,12 @@ if (VTK_BIN_DIR)
   # VTK installs Release and Debug libraries to the same directory
   set(3RDPARTY_vtk_DLL_DIR_DEBUG "${3RDPARTY_vtk_DLL_DIR}")
 
-  message(STATUS "VTK binaries: ${3RDPARTY_vtk_DLL_DIR}")
-  message(STATUS "VTK version : ${VTK_VERSION}")
+  # Initialize LIBRARY variable for proper libraries installation of full ASitus build
+  set(3RDPARTY_vtk_LIBRARY_DIR "${3RDPARTY_vtk_DLL_DIR}")
+
+  message(STATUS "VTK binaries  : ${3RDPARTY_vtk_DLL_DIR}")
+  message(STATUS "VTK libraries : ${3RDPARTY_vtk_LIBRARY_DIR}")
+  message(STATUS "VTK version   : ${VTK_VERSION}")
   
 endif()
 
@@ -149,10 +152,11 @@ if (NOT BUILD_ALGO_ONLY)
           get_filename_component(lib_full_name "${lib_path}" NAME)
           
           string(REGEX REPLACE "\\.(dll|so).*$" "" lib_name_clean "${lib_full_name}")
+          string(REGEX REPLACE "^lib" "" lib_name_clean "${lib_name_clean}")
 
-          list(APPEND LIBS "${lib_name_clean}$<$<CONFIG:Debug>:d>")
+          list(APPEND LIBS "${lib_name_clean}")
       endif()
   endforeach()
 
-  ASITUS_INSTALL_3RDPARTY (LIBS "vtk" "" "1")
+  ASITUS_INSTALL_3RDPARTY (LIBS "vtk" "d")
 endif()
