@@ -41,6 +41,9 @@
 // OCCT includes
 #include <OSD_Path.hxx>
 
+// STL includes
+#include <set>
+
 //-----------------------------------------------------------------------------
 // Custom variables are stored in a static map.
 //-----------------------------------------------------------------------------
@@ -133,11 +136,26 @@ static const Tcl_ChannelType consoleChannelType = {
 
 struct ConsoleInfo
 {
-  Handle(asiTcl_Interp) asiInterp;
-  int                   refCount;
+  // Non-owning (weak) back-pointer to the interpreter that owns the channel.
+  // It MUST NOT be an OCCT Handle: a strong reference here creates a
+  // channel <-> interpreter cycle, so the interpreter would only be destroyed
+  // when its std channels are closed during Tcl's global IO finalization at
+  // process exit. That in turn would run ~asiTcl_Interp (and Tcl_DeleteInterp)
+  // reentrantly inside Tcl finalization, corrupting the heap (SIGABRT on quit).
+  asiTcl_Interp* asiInterp;
+  int            refCount;
 
   ConsoleInfo() : asiInterp(nullptr), refCount(0) {} //!< Default ctor.
 };
+
+//! Registry of live console-channel payloads. Lets a destroyed interpreter
+//! detach itself from channels that outlive it (the custom std channels are
+//! only closed at Tcl finalization, which is later than the interpreter).
+static std::set<ConsoleInfo*>& asiTcl_LiveConsoleInfos()
+{
+  static std::set<ConsoleInfo*> theInfos;
+  return theInfos;
+}
 
 /*
  * Each console channel holds an instance of the ChannelData struct as
@@ -153,6 +171,17 @@ struct ChannelData
 
   ChannelData() : info(nullptr), type(TCL_STDOUT) {} //!< Default ctor.
 };
+
+//! Registry of live channel payloads. Tcl may close our custom std channel
+//! twice (once when the interpreter is deleted, once during the global IO
+//! finalization at process exit), which would otherwise double-free the
+//! payload and abort (SIGABRT) on quit. Membership in this set marks a payload
+//! as still owned, so ConsoleClose can free it exactly once.
+static std::set<ChannelData*>& asiTcl_LiveChannelData()
+{
+  static std::set<ChannelData*> theData;
+  return theData;
+}
 
 /*
  *----------------------------------------------------------------------
@@ -237,12 +266,20 @@ static int ConsoleClose(ClientData  instanceData,
                         int         asiTcl_NotUsed(flags))
 {
   ChannelData *data = (ChannelData*) instanceData;
+
+  // Guard against Tcl closing the same channel twice. The second call would
+  // operate on already-freed memory and abort (SIGABRT) on macOS at quit.
+  // Using the pointer value as a key never dereferences freed memory.
+  if ( asiTcl_LiveChannelData().erase(data) == 0 )
+    return 0; // Already closed/freed — nothing to do.
+
   ConsoleInfo *info = data->info;
 
   if ( info )
   {
     if ( --info->refCount <= 0 )
     {
+      asiTcl_LiveConsoleInfos().erase(info);
       delete info;
     }
   }
@@ -353,12 +390,14 @@ static void OverrideTclChannel(const Handle(asiTcl_Interp)& interp,
                                const int                    channelType)
 {
   ConsoleInfo* info = new ConsoleInfo;
-  info->asiInterp   = interp;
+  info->asiInterp   = interp.get();
+  asiTcl_LiveConsoleInfos().insert(info);
 
   ChannelData* data = new ChannelData;
   data->info        = info;
   data->type        = channelType;
   data->info->refCount++;
+  asiTcl_LiveChannelData().insert(data);
 
   // Unregister standard channel (if any).
   Tcl_Channel nativeChannel = Tcl_GetStdChannel(channelType);
@@ -366,9 +405,17 @@ static void OverrideTclChannel(const Handle(asiTcl_Interp)& interp,
   if ( nativeChannel != nullptr )
     Tcl_UnregisterChannel(interp->GetTclInterp(), nativeChannel);
 
-  // Create custom channel.
+  // Create custom channel. Each standard channel must have a UNIQUE name:
+  // Tcl keys channels by name, so registering two channels as "console0"
+  // (stdout and stderr) made Tcl alias them, which could close the same
+  // channel twice during finalization.
+  const char* channelName = "console";
+  if      ( channelType == TCL_STDOUT ) channelName = "consoleStdout";
+  else if ( channelType == TCL_STDERR ) channelName = "consoleStderr";
+  else if ( channelType == TCL_STDIN  ) channelName = "consoleStdin";
+
   Tcl_Channel customChannel = Tcl_CreateChannel(&consoleChannelType,
-                                               "console0",
+                                                channelName,
                                                 data,
                                                 TCL_READABLE | TCL_WRITABLE);
 
@@ -398,6 +445,15 @@ asiTcl_Interp::asiTcl_Interp(ActAPI_ProgressEntry progress,
 
 asiTcl_Interp::~asiTcl_Interp()
 {
+  // Detach this interpreter from any console channels that still reference it.
+  // The custom std channels are closed only at Tcl's global IO finalization
+  // (triggered by OCCT's static Draw_Interpretor at process exit), which is
+  // later than this interpreter's lifetime; leaving a dangling back-pointer in
+  // their payload would be a use-after-free if anything is written meanwhile.
+  for ( ConsoleInfo* info : asiTcl_LiveConsoleInfos() )
+    if ( info->asiInterp == this )
+      info->asiInterp = nullptr;
+
   if ( m_pInterp )
     Tcl_DeleteInterp(m_pInterp);
 }

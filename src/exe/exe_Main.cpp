@@ -301,6 +301,15 @@ int main(int argc, char** argv)
     // works on both X11 and Wayland.
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
 
+#if defined(__APPLE__)
+    // On macOS the trackpad is exposed to Qt as a touch device. The VTK viewer
+    // widget (QVTKOpenGLNativeWidget) does not consume QTouchEvents, so Qt would
+    // otherwise synthesize phantom mouse press/release events from a resting
+    // finger, which the interactor style commits as a click/pick. Disable that
+    // synthesis so only genuine trackpad clicks are treated as mouse buttons.
+    QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, false);
+#endif
+
     // Prepare application.
     QApplication app(argc, argv);
     //

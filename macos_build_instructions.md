@@ -1,8 +1,14 @@
-# Building Analysis Situs on macOS (VTK 8.2 / Qt5 / Tcl 8.6)
+# Building Analysis Situs on macOS (VTK 9 / Qt 6 / Tcl 8.6)
 
-This guide is for building **Analysis Situs** from source on macOS (Apple Silicon / Intel)
-against the **original dependency stack** it was written for: **VTK 8.2**, **Qt5**, and
- **Tcl/Tk 8.6**. The entire process takes about 12 minutes on my environment.
+This guide builds **Analysis Situs** from source on macOS (Apple Silicon / Intel)
+against a **Homebrew-provided** dependency stack: **VTK 9**, **Qt 6**, and
+**Tcl/Tk 8.6**. VTK and Qt are taken straight from Homebrew. The only from-source dependencies are the OpenCascade fork and Mobius.
+
+> **Why Tcl 8.6 and not Tcl 9?** The `asiTcl` console channel and the OpenCascade
+> 7.6 fork's `Draw` layer are written against the Tcl 8.6 C API (channel-type
+> layout, `ClientData`, etc.). Tcl 9 reorganised those APIs, so the stack links
+> against Homebrew's `tcl-tk@8` keg. Having `tcl-tk` (9.x) also installed is fine —
+> the two kegs co-exist and we point the build explicitly at `tcl-tk@8`.
 
 ---
 
@@ -13,15 +19,15 @@ Verified configuration:
 - **OS:** macOS Darwin 24.6.0 (Apple Silicon)
 - **Compiler:** Apple clang 17 (`arm64-apple-darwin24`)
 - **CMake:** 4.1 (≥ 3.5 works). **Note:** CMake ≥ 4.0 removed compatibility with
-  `cmake_minimum_required(... < 3.5)`, which VTK 8.2, the OCCT fork, and Mobius all
-  still use. Every `cmake` configure below therefore passes
+  `cmake_minimum_required(... < 3.5)`, which the OCCT fork and Mobius still use.
+  Every `cmake` configure below therefore passes
   `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`. On CMake 3.x that flag is harmless, so it is
   safe to leave in.
-- **Qt:** 5.15.19 (Homebrew `qt@5`, keg-only)
-- **VTK:** 8.2.0 (built from source against Qt5)
-- **Tcl/Tk:** 8.6.18 (Homebrew `tcl-tk@8`)
+- **Qt:** 6.11.1 (Homebrew `qt`, which pulls `qtbase` + `qtdeclarative`)
+- **VTK:** 9.6 (Homebrew `vtk`, built against Qt 6)
+- **Tcl/Tk:** 8.6.18 (Homebrew `tcl-tk@8`, keg-only)
 - **OCCT:** Analysis Situs fork v7.6.0 "OpenGeom" (built from source, Draw enabled)
-- **Mobius:** built from source against the OCCT fork (required — see §6)
+- **Mobius:** built from source against the OCCT fork (required — see §5)
 
 > **Intel Macs:** replace `/opt/homebrew` with `/usr/local` throughout.
 
@@ -33,8 +39,8 @@ git clone https://gitlab.com/ssv/AnalysisSitus.git
 cd AnalysisSitus
 ROOT="$(pwd)"
 
-# The three from-source dependencies (VTK 8.2, the OCCT fork, Mobius) are built
-# under $ROOT/deps so they stay out of git (deps/ is in .gitignore).
+# The two from-source dependencies (the OCCT fork, Mobius) are built under
+# $ROOT/deps so they stay out of git (deps/ is in .gitignore).
 mkdir -p "$ROOT/deps"
 ```
 
@@ -48,102 +54,83 @@ mkdir -p "$ROOT/deps"
 ## 3. Install Dependencies
 
 ```bash
-# Qt5 (keg-only) and Tcl/Tk 8.6 (keg-only)
-brew install qt@5 tcl-tk@8
+# GUI + visualization stack (Qt 6, VTK 9 built against Qt 6) and Tcl/Tk 8.6.
+brew install qt vtk tcl-tk@8
 
-# Math, image, threading, font, JSON libraries
+# Math, image, threading, font, JSON libraries.
 brew install eigen freetype freeimage rapidjson tbb
 
-# OpenMP runtime (AppleClang ships none; needed by some asiAlgo sources)
+# OpenMP runtime (AppleClang ships none; needed by some asiAlgo sources).
 brew install libomp
 ```
 
-> **Do NOT** `brew install vtk` (that's 9.6/Qt6 — see §4 to build 8.2 instead) or
-> `brew install opencascade` (mainline OCCT is API-incompatible — build the fork
-> in §5).
-
 Key Homebrew paths to note:
 
-- `qt@5`     → `/opt/homebrew/opt/qt@5`
+- `qt`       → `/opt/homebrew/opt/qt` (frameworks under `lib/Qt*.framework`)
+- `vtk`      → `/opt/homebrew/opt/vtk` (CMake config under `lib/cmake/vtk-9.6`)
 - `tcl-tk@8` → `/opt/homebrew/opt/tcl-tk@8` (headers under `include/tcl-tk/`,
   libs `libtcl8.6.dylib` / `libtk8.6.dylib`)
 
-Optionally put Qt5's tools on PATH (keg-only, so they're not linked):
+Optionally put Qt's tools on PATH (keg-only, so they're not linked):
 
 ```bash
-export PATH="/opt/homebrew/opt/qt@5/bin:$PATH"
+export PATH="/opt/homebrew/opt/qt/bin:$PATH"
 ```
 
 ---
 
-## 4. Build VTK 8.2 from Source (with Qt5)
+## 4. Repair the Homebrew Qt keg (if needed)
 
-We enable VTK's Qt5 GUI integration (`QVTKOpenGLNativeWidget`, `vtkGUISupportQt`)
-that Analysis Situs depends on.
+Some Homebrew `qt` 6.11.x bottles ship a **broken keg** whose internal symlinks are
+incomplete. This breaks VTK's `find_package(Qt6)` during the Analysis Situs
+configure (§7) with errors like:
 
-### 4.1 Get the source
+- `The imported target "Qt6::qmllint" references the file ".../bin/qmllint" but this file does not exist`
+- `Imported target "Qt6::Network" includes non-existent path ".../QtNetwork.framework/Headers"`
+
+There are two distinct breakages. If your `qt` keg is healthy you can skip this
+section; otherwise apply the fixes below (idempotent, safe to re-run).
+
+### 4.1 QML tool symlinks
+
+The `qt` keg's `bin/qml*` tools are relative symlinks into `/opt/homebrew/bin`,
+but the real binaries live in the `qtdeclarative` keg and aren't all linked there.
+Link them:
 
 ```bash
-mkdir -p $ROOT/deps/vtk-8.2 && cd $ROOT/deps/vtk-8.2
-curl -L -O https://www.vtk.org/files/release/8.2/VTK-8.2.0.tar.gz
-tar xzf VTK-8.2.0.tar.gz
+QD="$(brew --prefix qtdeclarative)/bin"
+for t in "$QD"/qml* "$QD"/svgtoqml; do
+  [ -f "$t" ] && ln -sf "$t" "/opt/homebrew/bin/$(basename "$t")"
+done
+
+# Verify nothing in the qt keg's bin dangles:
+for f in "$(brew --prefix qt)"/bin/*; do
+  [ -e "$f" ] || echo "STILL DANGLING: $(basename "$f")"
+done
 ```
 
-### 4.2 Apply the macOS source patch
+### 4.2 Framework symlinks
 
-VTK 8.2 predates the current macOS SDK, Apple clang, and Apple Silicon, so several
-of its bundled third-party libraries (zlib, libpng, freetype, Eigen) and a couple
-of its own sources do not compile as-is. All of the required source fixes are
-collected in **`vtk-8.2-macos-build.patch`**, which ships in the Analysis Situs
-repository root (`$ROOT/vtk-8.2-macos-build.patch`). It lives at the repo root
-(not under `deps/`, which is gitignored), so it is present on a fresh clone.
-Apply it to the freshly extracted tree:
+The `qt` keg's `*.framework` directories are missing the standard macOS
+`Versions/Current` link and the top-level `Headers` / binary / `Resources`
+symlinks (the real headers are present under `Versions/A/Headers`). Recreate them:
 
 ```bash
-cd $ROOT/deps/vtk-8.2/VTK-8.2.0
-patch -p1 < $ROOT/vtk-8.2-macos-build.patch
-```
+cd "$(brew --prefix qt)/lib"
+for fw in *.framework; do
+  base="${fw%.framework}"
+  [ -d "$fw/Versions/A" ] || continue
+  [ -e "$fw/Versions/Current" ] || ln -s A "$fw/Versions/Current"
+  [ -e "$fw/Headers" ]   || { [ -e "$fw/Versions/Current/Headers" ]   && ln -s Versions/Current/Headers   "$fw/Headers"; }
+  [ -e "$fw/Resources" ] || { [ -e "$fw/Versions/Current/Resources" ] && ln -s Versions/Current/Resources "$fw/Resources"; }
+  [ -e "$fw/$base" ]     || { [ -e "$fw/Versions/Current/$base" ]     && ln -s "Versions/Current/$base"    "$fw/$base"; }
+done
 
-### 4.3 Configure, build, install
-
-```bash
-cd $ROOT/deps/vtk-8.2/VTK-8.2.0
-mkdir -p build && cd build
-
-cmake .. \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=$ROOT/deps/vtk-8.2/vtk-8.2-install \
-  -DBUILD_SHARED_LIBS=ON \
-  -DBUILD_TESTING=OFF \
-  -DVTK_Group_Qt=ON \
-  -DVTK_QT_VERSION=5 \
-  -DModule_vtkGUISupportQt=ON \
-  -DModule_vtkGUISupportQtOpenGL=ON \
-  -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5 \
-  -DQt5_DIR=/opt/homebrew/opt/qt@5/lib/cmake/Qt5
-
-make -j$(sysctl -n hw.logicalcpu)
-make install
-```
-
-### 4.4 Add the one header VTK doesn't install
-
-`vtkEventData.h` is used by `asiVisu_DistanceWidget.cpp` but VTK 8.2 marks it as
-non-installable (a VR/3D header). Copy it into the install:
-
-```bash
-cp $ROOT/deps/vtk-8.2/VTK-8.2.0/Common/Core/vtkEventData.h \
-   $ROOT/deps/vtk-8.2/vtk-8.2-install/include/vtk-8.2/
-```
-
-### 4.5 Verify
-
-```bash
-ls $ROOT/deps/vtk-8.2/vtk-8.2-install/lib | grep -i guisupportqt   # vtkGUISupportQt-8.2
-ls $ROOT/deps/vtk-8.2/vtk-8.2-install/include/vtk-8.2/QVTKOpenGLNativeWidget.h
-otool -L $ROOT/deps/vtk-8.2/vtk-8.2-install/lib/libvtkGUISupportQt-8.2.dylib | grep -i Qt
-# → should reference /opt/homebrew/opt/qt@5/... (Qt5), never Qt6
+# Verify a few headers now resolve:
+for fw in QtCore QtGui QtWidgets QtNetwork QtOpenGL; do
+  d="$(brew --prefix qt)/lib/$fw.framework"
+  [ -e "$d/Headers" ] && echo "$fw: ok" || echo "$fw: MISSING"
+done
 ```
 
 ---
@@ -152,14 +139,14 @@ otool -L $ROOT/deps/vtk-8.2/vtk-8.2-install/lib/libvtkGUISupportQt-8.2.dylib | g
 
 The fork (v7.6.0 OpenGeom) restores BREP compatibility. We enable the **Draw**
 module so that the `cmdTest` plugin (which uses `Draw_Chronometer`) can build.
-Draw is linked against the same **Tcl/Tk 8.6** as the rest of the stack — this is
-important: a different Tcl would load two Tcl runtimes into one process.
+Draw is linked against **Tcl/Tk 8.6** — the same Tcl the rest of the stack uses;
+a different Tcl would load two Tcl runtimes into one process.
 
 ### 5.1 Clone
 
 ```bash
 cd $ROOT/deps
-git clone https://gitlab.com/ssv/opencascade-analysis-situs.git analysissitus-occt-fork
+git clone --depth 1 https://gitlab.com/ssv/opencascade-analysis-situs.git analysissitus-occt-fork
 cd analysissitus-occt-fork
 ```
 
@@ -191,8 +178,6 @@ cmake .. \
 make -j$(sysctl -n hw.logicalcpu)
 make install
 ```
-
-
 
 ### 5.4 Verify
 
@@ -255,17 +240,16 @@ mkdir -p build && cd build
 cmake .. \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5 \
+  -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt \
   -D3RDPARTY_DIR=/opt/homebrew \
-  -D3RDPARTY_QT_DIR=/opt/homebrew/opt/qt@5 \
+  -D3RDPARTY_QT_DIR=/opt/homebrew/opt/qt \
+  -DVTK_DIR=/opt/homebrew/opt/vtk/lib/cmake/vtk-9.6 \
   -D3RDPARTY_OCCT_DIR=$ROOT/deps/analysissitus-occt-fork/occt-install \
   -D3RDPARTY_OCCT_INCLUDE_DIR=$ROOT/deps/analysissitus-occt-fork/occt-install/include/opencascade \
   -D3RDPARTY_OCCT_LIBRARY_DIR=$ROOT/deps/analysissitus-occt-fork/occt-install/lib \
   -D3RDPARTY_OCCT_DLL_DIR=$ROOT/deps/analysissitus-occt-fork/occt-install/lib \
-  -D3RDPARTY_vtk_DIR=$ROOT/deps/vtk-8.2/vtk-8.2-install \
-  -D3RDPARTY_vtk_INCLUDE_DIR=$ROOT/deps/vtk-8.2/vtk-8.2-install/include/vtk-8.2 \
-  -D3RDPARTY_vtk_LIBRARY_DIR=$ROOT/deps/vtk-8.2/vtk-8.2-install/lib \
   -D3RDPARTY_eigen_INCLUDE_DIR=/opt/homebrew/include/eigen3 \
+  -D3RDPARTY_rapidjson_DIR=/opt/homebrew/include \
   -D3RDPARTY_tcl_INCLUDE_DIR=/opt/homebrew/opt/tcl-tk@8/include/tcl-tk \
   -D3RDPARTY_tcl_LIBRARY_DIR=/opt/homebrew/opt/tcl-tk@8/lib \
   -D3RDPARTY_freetype_INCLUDE_DIR=/opt/homebrew/include/freetype2 \
@@ -273,7 +257,8 @@ cmake .. \
   -D3RDPARTY_freeimage_INCLUDE_DIR=/opt/homebrew/include \
   -D3RDPARTY_freeimage_LIBRARY_DIR=/opt/homebrew/lib \
   -DUSE_THREADING=ON \
-  -D3RDPARTY_tbb_INCLUDE_DIR=/opt/homebrew/include/tbb \
+  -D3RDPARTY_TBB_INCLUDE_DIR=/opt/homebrew/include \
+  -D3RDPARTY_TBB_LIBRARY_DIR=/opt/homebrew/lib \
   -D3RDPARTY_tbb_LIBRARY_DIR=/opt/homebrew/lib \
   -DUSE_MOBIUS=ON \
   -D3RDPARTY_mobius_DIR=$ROOT/deps/mobius/mobius-install \
@@ -283,6 +268,8 @@ cmake .. \
   -DINSTALL_DIR=$ROOT/install
 ```
 
+> The VTK configure prints a couple of benign warnings (`FindBoost`/CMP0167 and
+> "Could NOT find freetype (missing: freetype_DIR)"); these do not affect the build.
 
 ### 7.2 Build
 
@@ -314,32 +301,50 @@ Use a launch script that sets the runtime library paths:
 ```bash
 cat > $ROOT/build/launch_analysis_situs.sh << EOF
 #!/bin/bash
-export DYLD_LIBRARY_PATH=$ROOT/deps/analysissitus-occt-fork/occt-install/lib:$ROOT/deps/vtk-8.2/vtk-8.2-install/lib:$ROOT/deps/mobius/mobius-install/lib:/opt/homebrew/opt/qt@5/lib:/opt/homebrew/opt/tcl-tk@8/lib:/opt/homebrew/lib:\$DYLD_LIBRARY_PATH
+ROOT="$ROOT"
+export DYLD_LIBRARY_PATH="\$ROOT/deps/analysissitus-occt-fork/occt-install/lib:\$ROOT/deps/mobius/mobius-install/lib:/opt/homebrew/opt/vtk/lib:/opt/homebrew/opt/qt/lib:/opt/homebrew/opt/tcl-tk@8/lib:/opt/homebrew/lib:\$DYLD_LIBRARY_PATH"
+export DYLD_FRAMEWORK_PATH="/opt/homebrew/opt/qtbase/lib:\$DYLD_FRAMEWORK_PATH"
 # Tcl command/test scripts (without ASI_TCL_SCRIPTS the console logs
 # "failed to source 'StandardCommands.tcl' / 'TestCommands.tcl'"):
-export ASI_TCL_SCRIPTS=$ROOT/scripts/tcl
-export ASI_TEST_SCRIPTS=$ROOT/scripts
-export ASI_TEST_DATA=$ROOT/data
-export ASI_TEST_CASES=$ROOT/tests
-export ASI_TEST_DUMPING=/tmp/asi_test_dump
+export ASI_TCL_SCRIPTS="\$ROOT/scripts/tcl"
+export ASI_TEST_SCRIPTS="\$ROOT/scripts"
+export ASI_TEST_DATA="\$ROOT/data"
+export ASI_TEST_CASES="\$ROOT/tests"
+export ASI_TEST_DUMPING="/tmp/asi_test_dump"
 mkdir -p "\$ASI_TEST_DUMPING"
-$ROOT/build/lin64/UnixMakefiles/bin/asiExe
+exec "\$ROOT/build/lin64/UnixMakefiles/bin/asiExe" "\$@"
 EOF
 chmod +x $ROOT/build/launch_analysis_situs.sh
 $ROOT/build/launch_analysis_situs.sh
 ```
 
-A clean startup shows no `cannot load` errors and the in-app Tcl console reports
-`[INFO] Loaded cmd<...> commands.` for all command modules. The
-`$ROOT/deps/mobius/mobius-install/lib` entry is required, or `asiExe` won't find
-`libmobius*` at runtime. `ASI_TCL_SCRIPTS` must point at `$ROOT/scripts/tcl`
-(where `StandardCommands.tcl` / `TestCommands.tcl` live), or the console reports
-`failed to source` for those scripts.
+A clean startup constructs the Part viewer, dockable windows, menus and toolbar
+with no `cannot load` errors.
 
 > **`$ROOT` layout note.** In §1 `$ROOT` is the Analysis Situs checkout itself
-> (`.../AnalysisSitus`), and the dependencies (`vtk-8.2/`, `analysissitus-occt-fork/`,
-> `mobius/`) are built in sibling subdirectories under it. The build tree is
-> therefore `$ROOT/build` (not `$ROOT/AnalysisSitus/build`).
+> (`.../AnalysisSitus`), and the dependencies (`analysissitus-occt-fork/`,
+> `mobius/`) are built in subdirectories under `deps/`. The build tree is
+> therefore `$ROOT/build`.
+
+> **Tcl command plugins (`cmd*`).** No extra setup is needed — all eight `cmd*`
+> modules load automatically at startup. `asiExe` loads them by bare library name
+> (`asiTcl_Plugin::Load` → `dlopen("libcmd*.dylib")`), and CMake bakes the build
+> output dir (`build/lin64/UnixMakefiles/lib/`) into the executable's `LC_RPATH`,
+> so the loader resolves them there. You can confirm in batch mode:
+>
+> ```bash
+> printf 'help\n' > /tmp/asi_smoke.tcl
+> $ROOT/build/lin64/UnixMakefiles/bin/asiExe /runscript=/tmp/asi_smoke.tcl
+> # prints "[INFO] Loaded cmdMisc commands." ... through "... cmdMobius commands."
+> ```
+>
+> Note the separate `asi-plugins` directory the startup log mentions ("Looking for
+> plugins at .../asi-plugins") is **only** for *additional third-party* plugins,
+> is resolved relative to the current working directory (not `build/`), and on
+> macOS its scan matches only `*.dll` / `*.so` — **not** `*.dylib` (see
+> `exe_MainWindow.cpp`). Dropping `libcmd*.dylib` symlinks there therefore has no
+> effect and is unnecessary; the `cmd*` commands are already available in the
+> in-app console.
 
 ---
 
@@ -359,7 +364,8 @@ directory) plus the usual runtime library paths:
 ```bash
 cd $ROOT/build
 
-export DYLD_LIBRARY_PATH=$ROOT/deps/analysissitus-occt-fork/occt-install/lib:$ROOT/deps/vtk-8.2/vtk-8.2-install/lib:$ROOT/deps/mobius/mobius-install/lib:/opt/homebrew/opt/qt@5/lib:/opt/homebrew/opt/tcl-tk@8/lib:/opt/homebrew/lib:$DYLD_LIBRARY_PATH
+export DYLD_LIBRARY_PATH=$ROOT/deps/analysissitus-occt-fork/occt-install/lib:$ROOT/deps/mobius/mobius-install/lib:/opt/homebrew/opt/vtk/lib:/opt/homebrew/opt/qt/lib:/opt/homebrew/opt/tcl-tk@8/lib:/opt/homebrew/lib:$DYLD_LIBRARY_PATH
+export DYLD_FRAMEWORK_PATH=/opt/homebrew/opt/qtbase/lib:$DYLD_FRAMEWORK_PATH
 
 export ASI_TEST_SCRIPTS=$ROOT/scripts
 export ASI_TCL_SCRIPTS=$ROOT/scripts/tcl
@@ -416,15 +422,12 @@ macOS-only branch, a purely additive include, or a strict bug fix).
 
 ### 10.1 CMake / platform
 
-- `cmake/asitus_Qt.cmake`, `src/asiVisu/CMakeLists.txt`: Qt `X11Extras` lookup
-  guarded `if (NOT WIN32)` → `if (UNIX AND NOT APPLE)` (macOS has no X11Extras).
-- `src/asiVisu/CMakeLists.txt`: added `${3RDPARTY_freetype_INCLUDE_DIR}` to the
-  include dirs (VTK's `vtk_freetype.h` needs `ft2build.h`).
 - `cmake/asitus_Eigen.cmake`: honors `3RDPARTY_eigen_INCLUDE_DIR`, falls back to
   `find_package(Eigen3)`; also fixed a missing `${}` in `include_directories`.
 - `CMakeLists.txt`: added an `elseif (APPLE)` compiler branch that enables
   Homebrew `libomp` (`-Xpreprocessor -fopenmp`, include/lib dirs, `link_libraries(omp)`),
-  since AppleClang ships no OpenMP. (`cmake_minimum_required` is already ≥ 3.5.)
+  since AppleClang ships no OpenMP, and links `libtbb` explicitly when
+  `USE_THREADING` (clang has no MSVC auto-link pragma).
 
 ### 10.2 macOS / clang portability (asiAlgo)
 
@@ -433,6 +436,8 @@ macOS-only branch, a purely additive include, or a strict bug fix).
   not define `__unix`).
 - `gcs/asiAlgo_Gcs.cpp`, `gcs/asiAlgo_GcsSubSystem.cpp`: added `#include <cassert>`
   (libc++ doesn't leak `assert` transitively like MSVC's STL / libstdc++).
+- `re/asiAlgo_InterpolateSurfMesh.h`: `t_gridNode::operator<` made `const`
+  (libc++'s `std::sort` compares `const` elements; MSVC was lax).
 
 ### 10.3 macOS-specific (asiUI / asiTcl)
 
@@ -444,53 +449,28 @@ macOS-only branch, a purely additive include, or a strict bug fix).
 ### 10.4 clang correctness (asiUI)
 
 - `src/asiUI/datum/asiUI_DatumFormat.cpp`: passing a `QString` through a C varargs
-  `printf`/`asprintf` is undefined behavior that clang rejects (MSVC only warned,
-  C4840). Now passes `theValue.toUtf8().constData()`; the now-redundant
-  `#pragma warning` lines were removed and an adjacent dangling-`c_str()` (use of
-  a destroyed `std::string` temporary) was fixed via a held `QByteArray`.
+  `asprintf` is undefined behavior that Apple clang rejects as a hard error
+  (`-Wnon-pod-varargs`; MSVC only warned, C4840). Two call sites now pass
+  `theValue.toUtf8().constData()` instead, guarded under `#if defined(__APPLE__)`
+  so non-Apple platforms remain byte-for-byte upstream.
 
-### 10.5 cmdTest / OCCT Draw
+### 10.5 macOS OpenGL (asiVisu)
+
+- `src/asiVisu/CMakeLists.txt`: added an `elseif (APPLE)` link branch using
+  `-framework OpenGL` instead of the Linux `EGL GL` libraries (which don't exist
+  on macOS; the GL context is managed by Cocoa/VTK).
+- `src/asiVisu/utils/LinCheckOpenGlVersion.cpp`: this Linux helper `#include`s
+  `<EGL/egl.h>` / `<GL/gl.h>`. Its body is now compiled only on
+  `!_WIN32 && !__APPLE__`; on macOS a trivial stub constructor /
+  `hasVersion_3_2()` is provided so the cross-platform caller
+  (`asiUI_BatchFacilities.cpp`) still compiles and links.
+
+### 10.6 cmdTest / OCCT Draw
 
 - `src/cmdTest/CMakeLists.txt`: links `TKDraw` explicitly (the upstream file links
   no OCCT libs, which doesn't resolve `Draw_Chronometer` on macOS's strict linker).
   Cross-platform: `.lib` on Windows, `.dylib`/`.so` elsewhere.
 - Requires the OCCT fork built with `-DBUILD_MODULE_Draw=ON` (§5).
-
-### 10.6 VTK 8.2
-
-Unlike the other VTK changes, VTK is downloaded fresh from the tarball, so these
-fixes are **not** already in the tree — they are applied via
-`vtk-8.2-macos-build.patch` in §4.2. The patch collects:
-
-- `Rendering/Qt/vtkQtStringToImage.cxx`, `Rendering/Qt/vtkQtLabelRenderStrategy.cxx`:
-  added `#include <QPainterPath>` (Qt 5.13+ no longer pulls it in via `<QPainter>`).
-- `ThirdParty/zlib/vtkzlib/zutil.h`: don't redefine `fdopen` to `NULL` on Apple.
-- `ThirdParty/png/vtkpng/pngpriv.h`: disable ARM NEON on Apple and use `<math.h>`
-  instead of the classic-Mac `<fp.h>`.
-- `ThirdParty/freetype/vtkfreetype/builds/unix/ftconfig.in`: force
-  `DARWIN_NO_CARBON` (the Carbon ATS font APIs in `ftmac.c` were removed).
-  This is the **template** file (not `include/freetype/config/ftconfig.h`): on
-  Unix/macOS VTK's `vtkfreetype/CMakeLists.txt` runs `CONFIGURE_FILE(builds/unix/ftconfig.in
-  → <build>/include/freetype/config/ftconfig.h)` and then *excludes* the source
-  `include/.../ftconfig.h` from the include path, so only the generated copy is
-  ever compiled or installed. Patching `ftconfig.in` makes the fix take effect at
-  configure time and survive a re-configure; without `DARWIN_NO_CARBON` the
-  generated header defines `FT_MACINTOSH` on modern macOS, which pulls the removed
-  `ATSFontGetFileReference` / `ATSFontFindFromName` Carbon APIs into `ftmac.c`.
-- `ThirdParty/eigen/vtkeigen/eigen/src/Core/Transpositions.h`: upstream Eigen fix
-  (`trt.derived()` → `trt`).
-- `Utilities/octree/octree_node.cxx`: typo fix (`_M_chilren` → `_M_children`).
-
-The one VTK step *not* in the patch (because it isn't a source edit):
-
-- `vtkEventData.h` copied into the VTK install (§4.4).
-
-### 10.7 Mobius
-
-- `src/asiAlgo/re/asiAlgo_InterpolateSurfMesh.h`: `t_gridNode::operator<` made
-  `const` (libc++'s `std::sort` compares `const` elements; MSVC was lax).
-- `CMakeLists.txt` (Apple branch): link `libtbb` explicitly when `USE_THREADING`
-  (clang has no MSVC auto-link pragma, so the TBB parallel code is otherwise unresolved once the Mobius paths pull it in).
 
 ---
 
@@ -500,5 +480,4 @@ The one VTK step *not* in the patch (because it isn't a source edit):
 - [OpenCascade Analysis Situs fork (GitLab)](https://gitlab.com/ssv/opencascade-analysis-situs)
 - [Mobius (GitLab)](https://gitlab.com/ssv/Mobius)
 - [Analysis Situs documentation](http://analysissitus.org/)
-- [VTK 8.2 release](https://www.vtk.org/files/release/8.2/)
 - [OpenGeom — the OpenCascade fork (docs)](https://opengeom.org/)

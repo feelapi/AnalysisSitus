@@ -98,6 +98,8 @@ LINK_TBB()
 
 if (WIN32)
   target_link_libraries(${PROJECT_NAME} opengl32)
+elseif (APPLE)
+  target_link_libraries(${PROJECT_NAME} "-framework OpenGL")
 else()
   target_link_libraries(${PROJECT_NAME} EGL GL)
 endif()

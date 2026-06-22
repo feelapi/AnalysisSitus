@@ -81,6 +81,9 @@ public:
   QString Format(const QString& theValue, const bool asiUI_NotUsed(theLongFmt)) const
   {
     QString str;
+    // Qt's asprintf treats %s as a UTF-8 const char* on all platforms, so pass
+    // C strings. This also avoids Apple clang's hard -Wnon-pod-varargs error
+    // (and MSVC warning 4840) from passing a non-POD QString through varargs.
     const QByteArray fmtBytes = m_Format.toUtf8();
     QString res = str.asprintf(fmtBytes.constData(), theValue.toUtf8().constData());
     return res;
@@ -149,10 +152,7 @@ public:
       ? correctFormat(m_LongFmt, aLen).toLatin1()
       : correctFormat(m_ShortFmt, aLen).toLatin1();
 
-#pragma warning (push)
-#pragma warning (disable: 4840)
-    QString aValue = QString::asprintf(aFmt.constData(), theValue);
-#pragma warning (pop)
+    QString aValue = QString::asprintf(aFmt.constData(), theValue.toUtf8().constData());
     return theLongFmt ? truncate(aValue, ASI_DATUM_DOUBLE_PRECISION) : aValue;
   }
 

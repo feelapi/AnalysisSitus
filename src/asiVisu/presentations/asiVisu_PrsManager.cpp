@@ -1132,6 +1132,15 @@ void asiVisu_PrsManager::Initialize(QWidget* pWidget, const bool isOffscreen)
     // Initialize widget.
     m_widget = new QVTKOpenGLNativeWidget(pWidget);
 
+#if defined(__APPLE__)
+    // On macOS the trackpad is a touch device. VTK processes single-finger
+    // Qt::TouchBegin/Update/End events and feeds them to the interactor as
+    // button input, so a resting finger is registered as a click. Analysis Situs
+    // does not use touch gestures, so disable touch-event processing entirely;
+    // genuine trackpad clicks still arrive as ordinary mouse events.
+    m_widget->setEnableTouchEventProcessing(false);
+#endif
+
     // Initialize render window.
     vtkNew<vtkGenericOpenGLRenderWindow> glRenWin;
     glRenWin->SetMultiSamples(4);

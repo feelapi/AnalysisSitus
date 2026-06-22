@@ -31,7 +31,7 @@
 // Own include
 #include "LinCheckOpenGlVersion.h"
 
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(__APPLE__)
 
 #include <EGL/egl.h>
 #include <GL/gl.h>
@@ -148,6 +148,19 @@ bool LinCheckOpenGlVersion::hasVersion_3_2()
     return true;
 
   return false;
+}
+
+#elif defined(__APPLE__)
+
+// macOS has no EGL/GLX; the GL context is managed by Cocoa/VTK. Provide a
+// trivial stub so the cross-platform caller compiles and links. Modern macOS
+// always exposes an OpenGL profile >= 3.2.
+LinCheckOpenGlVersion::LinCheckOpenGlVersion()
+{}
+
+bool LinCheckOpenGlVersion::hasVersion_3_2()
+{
+  return true;
 }
 
 #endif
