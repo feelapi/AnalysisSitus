@@ -137,6 +137,16 @@ double asiVisu_IVCurveDataProvider::GetLineWidth() const
 
 //-----------------------------------------------------------------------------
 
+int asiVisu_IVCurveDataProvider::GetLineStyle() const
+{
+  if ( m_node.IsNull() )
+    return LineStyle_Solid;
+
+  return m_node->GetLineStyle();
+}
+
+//-----------------------------------------------------------------------------
+
 ActAPI_DataObjectId asiVisu_IVCurveDataProvider::GetNodeID() const
 {
   return m_node->GetId();

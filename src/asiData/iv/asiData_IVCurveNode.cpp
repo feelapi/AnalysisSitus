@@ -32,6 +32,7 @@
 #include <asiData_IVCurveNode.h>
 
 // Active Data includes
+#include <ActAPI_IPlotter.h>
 #include <ActAux_ArrayUtils.h>
 #include <ActData_ParameterFactory.h>
 
@@ -56,6 +57,7 @@ asiData_IVCurveNode::asiData_IVCurveNode() : ActData_BaseNode()
   REGISTER_PARAMETER(Int,       PID_Color);
   REGISTER_PARAMETER(Bool,      PID_DrawOriTip);
   REGISTER_PARAMETER(Real,      PID_LineWidth);
+  REGISTER_PARAMETER(Int,       PID_LineStyle);
 }
 
 //-----------------------------------------------------------------------------
@@ -77,6 +79,7 @@ void asiData_IVCurveNode::Init()
   this->SetHasColor           ( false );
   this->SetColor              ( 16777215 );
   this->SetLineWidth          ( 1.0 );
+  this->SetLineStyle          ( LineStyle_Solid );
 
   ActParamTool::AsRealArray( this->Parameter(PID_ReperPoints) )->SetArray(nullptr);
 
@@ -87,6 +90,7 @@ void asiData_IVCurveNode::Init()
   this->InitParameter (PID_Color,      "Color",           "PrsCustomColor", ParameterFlag_IsVisible, true);
   this->InitParameter (PID_DrawOriTip, "Orientation tip", "",               ParameterFlag_IsVisible, true);
   this->InitParameter (PID_LineWidth,  "Line width",      "PrsLineWidth",   ParameterFlag_IsVisible, true);
+  this->InitParameter (PID_LineStyle,  "Line style",      "PrsLineStyle",   ParameterFlag_IsVisible, true);
 }
 
 //-----------------------------------------------------------------------------
@@ -328,4 +332,18 @@ double asiData_IVCurveNode::GetLineWidth() const
 void asiData_IVCurveNode::SetLineWidth(const double val)
 {
   ActParamTool::AsReal( this->Parameter(PID_LineWidth) )->SetValue(val);
+}
+
+//-----------------------------------------------------------------------------
+
+int asiData_IVCurveNode::GetLineStyle() const
+{
+  return ActParamTool::AsInt( this->Parameter(PID_LineStyle) )->GetValue();
+}
+
+//-----------------------------------------------------------------------------
+
+void asiData_IVCurveNode::SetLineStyle(const int val)
+{
+  ActParamTool::AsInt( this->Parameter(PID_LineStyle) )->SetValue(val);
 }

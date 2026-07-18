@@ -54,6 +54,7 @@ asiData_IVTopoItemNode::asiData_IVTopoItemNode() : ActData_BaseNode()
   REGISTER_PARAMETER(Real,  PID_PointSize);
   REGISTER_PARAMETER(Real,  PID_Opacity);
   REGISTER_PARAMETER(Real,  PID_LineWidth);
+  REGISTER_PARAMETER(Int,   PID_LineStyle);
 
   // Non-standard Parameters.
   this->registerParameter(PID_BVH, asiData_BVHParameter::Instance(), false);
@@ -85,6 +86,7 @@ void asiData_IVTopoItemNode::Init()
   this->SetPointSize         ( 5 );
   this->SetOpacity           ( 1.0 );
   this->SetLineWidth         ( 1.0 );
+  this->SetLineStyle         ( LineStyle_Solid );
 
   // Initialize Parameter flags.
   this->InitParameter(PID_Name,        "Name",               "", ParameterFlag_IsVisible, true);
@@ -99,6 +101,7 @@ void asiData_IVTopoItemNode::Init()
   this->InitParameter(PID_PointSize,   "Point size",    "PrsPointSize",     ParameterFlag_IsVisible, true);
   this->InitParameter(PID_Opacity,     "Opacity",       "PrsOpacityCoeff",  ParameterFlag_IsVisible, true);
   this->InitParameter(PID_LineWidth,   "Line width",    "PrsLineWidth",     ParameterFlag_IsVisible, true);
+  this->InitParameter(PID_LineStyle,   "Line style",    "PrsLineStyle",     ParameterFlag_IsVisible, true);
 }
 
 //-----------------------------------------------------------------------------
@@ -292,4 +295,18 @@ double asiData_IVTopoItemNode::GetLineWidth() const
 void asiData_IVTopoItemNode::SetLineWidth(const double val)
 {
   ActParamTool::AsReal( this->Parameter(PID_LineWidth) )->SetValue(val);
+}
+
+//-----------------------------------------------------------------------------
+
+int asiData_IVTopoItemNode::GetLineStyle() const
+{
+  return ActParamTool::AsInt( this->Parameter(PID_LineStyle) )->GetValue();
+}
+
+//-----------------------------------------------------------------------------
+
+void asiData_IVTopoItemNode::SetLineStyle(const int val)
+{
+  ActParamTool::AsInt( this->Parameter(PID_LineStyle) )->SetValue(val);
 }

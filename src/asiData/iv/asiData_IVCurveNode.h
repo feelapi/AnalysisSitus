@@ -88,6 +88,7 @@ public:
     PID_HasColor,     //!< Indicates whether the Color Parameter is active.
     PID_Color,        //!< Color.
     PID_LineWidth,    //!< Line width.
+    PID_LineStyle,    //!< Line style (see ActAPI_LineStyle).
 
   //------------------//
   // ...              //
@@ -234,6 +235,15 @@ public:
   //! \param[in] val the value to set.
   asiData_EXPORT void
     SetLineWidth(const double val);
+
+  //! \return the stored line style (see ActAPI_LineStyle).
+  asiData_EXPORT int
+    GetLineStyle() const;
+
+  //! Sets the line style to store.
+  //! \param[in] val the value to set (see ActAPI_LineStyle).
+  asiData_EXPORT void
+    SetLineStyle(const int val);
 
 // Initialization:
 public:

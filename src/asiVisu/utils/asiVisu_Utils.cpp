@@ -44,18 +44,25 @@
 #include <vtkActor.h>
 #include <vtkAxesActor.h>
 #include <vtkCamera.h>
+#include <vtkCellArray.h>
+#include <vtkDoubleArray.h>
+#include <vtkImageData.h>
 #include <vtkImageImport.h>
+#include <vtkIdList.h>
 #include <vtkImageResize.h>
 #include <vtkImageSincInterpolator.h>
 #include <vtkLookupTable.h>
 #include <vtkMath.h>
 #include <vtkPlaneSource.h>
 #include <vtkPNGWriter.h>
+#include <vtkPointData.h>
+#include <vtkPolyData.h>
 #include <vtkPolyDataMapper.h>
 #include <vtkProperty.h>
 #include <vtkTextActor.h>
 #include <vtkTextProperty.h>
 #include <vtkTextRepresentation.h>
+#include <vtkTexture.h>
 #include <vtkWindowToImageFilter.h>
 #pragma warning(pop)
 
@@ -1082,4 +1089,139 @@ ActAPI_Color asiVisu_Utils::StringToColor(const std::string& string)
     return ActAPI_Color::IntToColor(value);
 
   return ActAPI_Color(Quantity_NOC_WHITE); // Default color for undefined case.
+}
+
+//-----------------------------------------------------------------------------
+
+//! The number of bits in a stipple pattern, i.e. the width of the texture.
+static const int NumStippleBits = 16;
+
+//! How many times the stipple pattern is repeated along a line.
+static const int NumStippleCycles = 16;
+
+void asiVisu_Utils::ApplyLineStyle(vtkActor*              pActor,
+                                   const ActAPI_LineStyle style)
+{
+  if ( !pActor )
+    return;
+
+  /* A dashed line cannot be done with `vtkProperty::SetLineStipplePattern()`:
+   * that method is a no-op in the OpenGL2 backend, which is the only backend
+   * shipped by VTK 8.2 (see the note in `vtkProperty.h`). The workaround is to
+   * modulate the line's alpha with a 1D stipple texture, mapping it onto the
+   * polyline by the arc length accumulated in the texture coordinates.
+   */
+
+  if ( style == LineStyle_Solid )
+  {
+    pActor->SetTexture(nullptr);
+    return;
+  }
+
+  // A line rendered as a tube is an extruded solid, so the gaps of the stipple
+  // would not read as gaps. Keep such lines flat.
+  pActor->GetProperty()->RenderLinesAsTubesOff();
+
+  vtkPolyDataMapper*
+    pMapper = vtkPolyDataMapper::SafeDownCast( pActor->GetMapper() );
+  //
+  if ( !pMapper )
+    return;
+
+  pMapper->Update(); // Make sure the polygonal data is there.
+
+  vtkPolyData* pData = pMapper->GetInput();
+  //
+  if ( !pData || (pData->GetNumberOfPoints() < 2) )
+    return;
+
+  /* Prepare the stipple texture as a 16-texel RGBA image, where the alpha
+   * channel follows the bits of the 16-bit stipple pattern.
+   */
+
+  const unsigned short pattern = (style == LineStyle_Dotted) ? 0x3333  // - - - -
+                                                             : 0x0f0f; // -- -- --
+
+  vtkSmartPointer<vtkImageData> image = vtkSmartPointer<vtkImageData>::New();
+  //
+  image->SetDimensions(NumStippleBits, 1, 1);
+  image->AllocateScalars(VTK_UNSIGNED_CHAR, 4);
+
+  unsigned char* pixel = static_cast<unsigned char*>( image->GetScalarPointer() );
+  //
+  for ( int bit = 0; bit < NumStippleBits; ++bit )
+  {
+    const bool isOn = ( (pattern >> bit) & 1 ) != 0;
+
+    pixel[0] = pixel[1] = pixel[2] = 255;         // The color comes from the actor.
+    pixel[3] = isOn ? 255 : 0;                    // Alpha makes the gaps.
+    pixel += 4;
+  }
+
+  /* Assign the texture coordinates. A texture coordinate is the arc length
+   * accumulated along a line and divided by the world length of a single pattern
+   * cycle, so that the texture tiles along that line. The arc length is
+   * accumulated per line cell rather than over the point array as a whole,
+   * because a single polydata may well carry many disjoint lines (e.g. the edges
+   * of a compound), and running the arc length across the gaps between them would
+   * leave the dashes of each line at an arbitrary phase.
+   */
+
+  const int nPts = (int) pData->GetNumberOfPoints();
+
+  vtkSmartPointer<vtkDoubleArray> tcoords = vtkSmartPointer<vtkDoubleArray>::New();
+  //
+  tcoords->SetNumberOfComponents(1);
+  tcoords->SetNumberOfTuples(nPts);
+  tcoords->Fill(0.);
+
+  vtkCellArray* pLines = pData->GetLines();
+  //
+  if ( !pLines )
+    return;
+
+  vtkSmartPointer<vtkIdList> cell = vtkSmartPointer<vtkIdList>::New();
+  //
+  for ( pLines->InitTraversal(); pLines->GetNextCell(cell); )
+  {
+    const int nCellPts = (int) cell->GetNumberOfIds();
+    //
+    if ( nCellPts < 2 )
+      continue;
+
+    // Accumulate the arc length along this line.
+    std::vector<double> arcLen(nCellPts, 0.);
+    //
+    for ( int i = 1; i < nCellPts; ++i )
+    {
+      gp_XYZ P1, P2;
+      pData->GetPoint(cell->GetId(i - 1), (double*) &P1);
+      pData->GetPoint(cell->GetId(i),     (double*) &P2);
+
+      arcLen[i] = arcLen[i - 1] + (P2 - P1).Modulus();
+    }
+
+    const double totalLen = arcLen[nCellPts - 1];
+    //
+    if ( totalLen < Precision::Confusion() )
+      continue;
+
+    const double cycleLen = totalLen / NumStippleCycles;
+    //
+    for ( int i = 0; i < nCellPts; ++i )
+    {
+      const double t = arcLen[i] / cycleLen;
+      tcoords->SetTypedTuple(cell->GetId(i), &t);
+    }
+  }
+  //
+  pData->GetPointData()->SetTCoords(tcoords);
+
+  vtkSmartPointer<vtkTexture> texture = vtkSmartPointer<vtkTexture>::New();
+  //
+  texture->SetInputData(image);
+  texture->InterpolateOff(); // Keep the dashes crisp.
+  texture->RepeatOn();       // Tile the pattern along the line.
+
+  pActor->SetTexture(texture);
 }

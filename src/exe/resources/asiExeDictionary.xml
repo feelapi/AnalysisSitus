@@ -215,6 +215,12 @@
     <description>Line width (as in VTK).</description>
   </datum>
 
+  <datum id="PrsLineStyle" format="" label="Line style">
+    <domain type="List" list="List-LineStyle" />
+    <ui widget="ComboBox" />
+    <description>Line style: solid, dashed or dotted.</description>
+  </datum>
+
   <datum id="PrsPointSize" format="%5.5x" label="Point size">
     <domain type="Float" min="0" max="50" default="5"/>
     <ui widget="SpinBox" widgetParams="step=0.5"/>
@@ -302,6 +308,12 @@ Make sure to pass non-zero values to surface approximation methods in order to a
   <valueList id="List-BVHBuilderAlgo" name="BVH algorithm">
     <value id="0">Binned</value>
     <value id="1">Linear</value>
+  </valueList>
+
+  <valueList id="List-LineStyle" name="Line style">
+    <value id="0">Solid</value>
+    <value id="1">Dashed</value>
+    <value id="2">Dotted</value>
   </valueList>
 
   <valueList id="List-ShapeDisplayMode" name="Display mode">

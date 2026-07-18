@@ -34,6 +34,9 @@
 // asiVisu includes
 #include <asiVisu_DataProvider.h>
 
+// Active Data includes
+#include <ActAPI_IPlotter.h>
+
 // OCCT includes
 #include <TColStd_HPackedMapOfInteger.hxx>
 
@@ -76,6 +79,10 @@ public:
 
   asiVisu_EXPORT virtual double
     GetLineWidth() const;
+
+  //! \return line style for presentation (see ActAPI_LineStyle).
+  asiVisu_EXPORT virtual int
+    GetLineStyle() const;
 
 public:
 

@@ -175,6 +175,18 @@ protected:
 
 //! \ingroup AD_DF
 //!
+//! The style of a line drawn by the imperative plotter.
+enum ActAPI_LineStyle
+{
+  LineStyle_Solid = 0, //!< Solid line (the default).
+  LineStyle_Dashed,    //!< Dashed line.
+  LineStyle_Dotted     //!< Dotted line.
+};
+
+//-----------------------------------------------------------------------------
+
+//! \ingroup AD_DF
+//!
 //! Interface for Imperative Viewer. A particular algorithm may benefit
 //! from immediate plotting of its geometric variables in a unified way
 //! thanks to this abstract class.
@@ -585,6 +597,14 @@ public:
                const t_extString&) {}
 
   virtual void
+    DRAW_SHAPE(const TopoDS_Shape&,
+               const ActAPI_Color&,
+               const double, // opacity
+               const bool, // is wireframe
+               const ActAPI_LineStyle /*lineStyle*/,
+               const t_extString&) {}
+
+  virtual void
     REDRAW_SHAPE(const t_extString&,
                  const TopoDS_Shape&) {}
 
@@ -626,6 +646,13 @@ public:
     DRAW_LINK(const gp_Pnt&,
               const gp_Pnt&,
               const ActAPI_Color&,
+              const t_extString&) {}
+
+  virtual void
+    DRAW_LINK(const gp_Pnt&,
+              const gp_Pnt&,
+              const ActAPI_Color&,
+              const ActAPI_LineStyle /*lineStyle*/,
               const t_extString&) {}
 
   virtual void
@@ -1568,6 +1595,21 @@ public:
 //---------------------------------------------------------------------------//
 
   void
+    DRAW_SHAPE(const TopoDS_Shape&    shape,
+               const ActAPI_Color&    color,
+               const double           opacity,
+               const bool             isWireframe,
+               const ActAPI_LineStyle lineStyle,
+               const t_extString&     name = "")
+  {
+    if ( m_iv.IsNull() ) return;
+    //
+    m_iv->DRAW_SHAPE(shape, color, opacity, isWireframe, lineStyle, name);
+  }
+
+//---------------------------------------------------------------------------//
+
+  void
     DRAW_SHAPE(const TopoDS_Shape& shape,
                const double        opacity,
                const t_extString&  name = "")
@@ -1692,6 +1734,20 @@ public:
     if ( m_iv.IsNull() ) return;
     //
     m_iv->DRAW_LINK(p1, p2, color, name);
+  }
+
+//---------------------------------------------------------------------------//
+
+  void
+    DRAW_LINK(const gp_Pnt&          p1,
+              const gp_Pnt&          p2,
+              const ActAPI_Color&    color,
+              const ActAPI_LineStyle lineStyle,
+              const t_extString&     name = "")
+  {
+    if ( m_iv.IsNull() ) return;
+    //
+    m_iv->DRAW_LINK(p1, p2, color, lineStyle, name);
   }
 
 //---------------------------------------------------------------------------//

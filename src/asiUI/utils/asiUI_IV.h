@@ -477,6 +477,14 @@ public:
 
   asiUI_EXPORT virtual void
     DRAW_SHAPE(const TopoDS_Shape&,
+               const ActAPI_Color&,
+               const double, // opacity
+               const bool, // is wireframe
+               const ActAPI_LineStyle,
+               const t_extString&) override;
+
+  asiUI_EXPORT virtual void
+    DRAW_SHAPE(const TopoDS_Shape&,
                const double, // opacity
                const t_extString&) override;
 
@@ -535,6 +543,13 @@ public:
     DRAW_LINK(const gp_Pnt&,
               const gp_Pnt&,
               const ActAPI_Color&,
+              const t_extString&) override;
+
+  asiUI_EXPORT virtual void
+    DRAW_LINK(const gp_Pnt&,
+              const gp_Pnt&,
+              const ActAPI_Color&,
+              const ActAPI_LineStyle,
               const t_extString&) override;
 
   asiUI_EXPORT virtual void
@@ -843,7 +858,8 @@ protected:
                const TCollection_ExtendedString&        name,
                const bool                drawOri,
                const bool                is2dViewer,
-               const bool                newPrimitive);
+               const bool                newPrimitive,
+               const ActAPI_LineStyle    lineStyle = LineStyle_Solid);
 
   asiUI_EXPORT void
     draw_curve2d(const Handle(Geom2d_Curve)& curve,
@@ -870,29 +886,32 @@ protected:
                  const bool                  newPrimitive);
 
   asiUI_EXPORT void
-    draw_shape(const TopoDS_Shape& shape,
-               const bool          hasColor,
-               const ActAPI_Color& color,
-               const double        opacity,
-               const bool          isWireframe,
-               const t_extString&  name,
-               const bool          newPrimitive,
-               const double        edgeWidth = 0.);
+    draw_shape(const TopoDS_Shape&    shape,
+               const bool             hasColor,
+               const ActAPI_Color&    color,
+               const double           opacity,
+               const bool             isWireframe,
+               const t_extString&     name,
+               const bool             newPrimitive,
+               const double           edgeWidth = 0.,
+               const ActAPI_LineStyle lineStyle = LineStyle_Solid);
 
   asiUI_EXPORT void
-    draw_link(const gp_XYZ&       p1,
-              const gp_XYZ&       p2,
-              const ActAPI_Color& color,
-              const t_extString&  name,
-              const bool          is2dViewer,
-              const bool          newPrimitive);
+    draw_link(const gp_XYZ&          p1,
+              const gp_XYZ&          p2,
+              const ActAPI_Color&    color,
+              const t_extString&     name,
+              const bool             is2dViewer,
+              const bool             newPrimitive,
+              const ActAPI_LineStyle lineStyle = LineStyle_Solid);
 
   asiUI_EXPORT void
-    draw_link(const gp_XYZ&       p1,
-              const gp_XYZ&       p2,
-              const ActAPI_Color& color,
-              const t_extString&  name,
-              const bool          newPrimitive);
+    draw_link(const gp_XYZ&          p1,
+              const gp_XYZ&          p2,
+              const ActAPI_Color&    color,
+              const t_extString&     name,
+              const bool             newPrimitive,
+              const ActAPI_LineStyle lineStyle = LineStyle_Solid);
 
   asiUI_EXPORT void
     draw_link(const gp_XY&        p1,

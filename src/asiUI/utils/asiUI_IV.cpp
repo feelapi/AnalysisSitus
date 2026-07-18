@@ -1123,6 +1123,18 @@ void asiUI_IV::DRAW_SHAPE(const TopoDS_Shape& shape,
 
 //---------------------------------------------------------------------------//
 
+void asiUI_IV::DRAW_SHAPE(const TopoDS_Shape&    shape,
+                          const ActAPI_Color&    color,
+                          const double           opacity,
+                          const bool             isWireframe,
+                          const ActAPI_LineStyle lineStyle,
+                          const t_extString&     name)
+{
+  this->draw_shape(shape, true, color, opacity, isWireframe, name, true, 0., lineStyle);
+}
+
+//---------------------------------------------------------------------------//
+
 void asiUI_IV::DRAW_SHAPE(const TopoDS_Shape& shape,
                           const double        opacity,
                           const t_extString&  name)
@@ -1218,6 +1230,17 @@ void asiUI_IV::DRAW_LINK(const gp_Pnt&       p1,
                          const t_extString&  name)
 {
   this->draw_link(p1.XYZ(), p2.XYZ(), color, name, true);
+}
+
+//---------------------------------------------------------------------------//
+
+void asiUI_IV::DRAW_LINK(const gp_Pnt&          p1,
+                         const gp_Pnt&          p2,
+                         const ActAPI_Color&    color,
+                         const ActAPI_LineStyle lineStyle,
+                         const t_extString&     name)
+{
+  this->draw_link(p1.XYZ(), p2.XYZ(), color, name, true, lineStyle);
 }
 
 //---------------------------------------------------------------------------//
@@ -2007,7 +2030,8 @@ void asiUI_IV::draw_curve(const Handle(Geom_Curve)& curve,
                           const t_extString&        name,
                           const bool                drawOri,
                           const bool                is2dViewer,
-                          const bool                newPrimitive)
+                          const bool                newPrimitive,
+                          const ActAPI_LineStyle    lineStyle)
 {
   if ( curve.IsNull() )
     return;
@@ -2046,6 +2070,9 @@ void asiUI_IV::draw_curve(const Handle(Geom_Curve)& curve,
   // Update persistent color.
   curve_n->SetHasColor(true);
   curve_n->SetColor( ActAPI_Color::ColorToInt( color.Red(), color.Green(), color.Blue() ) );
+
+  // Update persistent line style.
+  curve_n->SetLineStyle(lineStyle);
 
   // Commit transaction
   if ( isTx )
@@ -2253,14 +2280,15 @@ void asiUI_IV::draw_surface(const Handle(Geom_Surface)& surface,
 
 //---------------------------------------------------------------------------//
 
-void asiUI_IV::draw_shape(const TopoDS_Shape& shape,
-                          const bool          hasColor,
-                          const ActAPI_Color& color,
-                          const double        opacity,
-                          const bool          isWireframe,
-                          const t_extString&  name,
-                          const bool          newPrimitive,
-                          const double        edgeWidth)
+void asiUI_IV::draw_shape(const TopoDS_Shape&    shape,
+                          const bool             hasColor,
+                          const ActAPI_Color&    color,
+                          const double           opacity,
+                          const bool             isWireframe,
+                          const t_extString&     name,
+                          const bool             newPrimitive,
+                          const double           edgeWidth,
+                          const ActAPI_LineStyle lineStyle)
 {
   if ( shape.IsNull() )
     return;
@@ -2309,6 +2337,7 @@ void asiUI_IV::draw_shape(const TopoDS_Shape& shape,
     //
     topo_n->SetHasColor(hasColor);
     topo_n->SetColor( ActAPI_Color::ColorToInt( color.Red(), color.Green(), color.Blue() ) );
+    topo_n->SetLineStyle(lineStyle);
     topo_n->SetDisplayMode(isWireframe ? ShapeDisplayMode_Wireframe
                                        : ShapeDisplayMode_ShadedAndWireframe);
   }
@@ -2323,12 +2352,13 @@ void asiUI_IV::draw_shape(const TopoDS_Shape& shape,
 
 //---------------------------------------------------------------------------//
 
-void asiUI_IV::draw_link(const gp_XYZ&       p1,
-                         const gp_XYZ&       p2,
-                         const ActAPI_Color& color,
-                         const t_extString&  name,
-                         const bool          is2dViewer,
-                         const bool          newPrimitive)
+void asiUI_IV::draw_link(const gp_XYZ&          p1,
+                         const gp_XYZ&          p2,
+                         const ActAPI_Color&    color,
+                         const t_extString&     name,
+                         const bool             is2dViewer,
+                         const bool             newPrimitive,
+                         const ActAPI_LineStyle lineStyle)
 {
   if ( (p1 - p2).Modulus() < 1.0e-5 )
     return;
@@ -2346,19 +2376,20 @@ void asiUI_IV::draw_link(const gp_XYZ&       p1,
     // Create a straight line segment between two passed points
     Handle(Geom_TrimmedCurve) C = GC_MakeSegment(p1, p2);
 
-    this->draw_curve(C, color, name, false, false, newPrimitive);
+    this->draw_curve(C, color, name, false, false, newPrimitive, lineStyle);
   }
 }
 
 //---------------------------------------------------------------------------//
 
-void asiUI_IV::draw_link(const gp_XYZ&       p1,
-                         const gp_XYZ&       p2,
-                         const ActAPI_Color& color,
-                         const t_extString&  name,
-                         const bool          newPrimitive)
+void asiUI_IV::draw_link(const gp_XYZ&          p1,
+                         const gp_XYZ&          p2,
+                         const ActAPI_Color&    color,
+                         const t_extString&     name,
+                         const bool             newPrimitive,
+                         const ActAPI_LineStyle lineStyle)
 {
-  this->draw_link(p1, p2, color, name, false, newPrimitive);
+  this->draw_link(p1, p2, color, name, false, newPrimitive, lineStyle);
 }
 
 //---------------------------------------------------------------------------//

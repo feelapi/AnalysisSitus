@@ -36,7 +36,7 @@
 
 //-----------------------------------------------------------------------------
 
-//! Ñtor.
+//! ï¿½tor.
 asiVisu_ShapeDataProvider::asiVisu_ShapeDataProvider()
 : asiVisu_DataProvider()
 {}
@@ -124,6 +124,16 @@ double asiVisu_ShapeDataProvider::GetLineWidth() const
     return 1.;
 
   return ActParamTool::AsReal( m_params->Value(6) )->GetValue();
+}
+
+//-----------------------------------------------------------------------------
+
+int asiVisu_ShapeDataProvider::GetLineStyle() const
+{
+  if ( m_params->Length() < 7 )
+    return LineStyle_Solid;
+
+  return ActParamTool::AsInt( m_params->Value(7) )->GetValue();
 }
 
 

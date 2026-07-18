@@ -83,6 +83,7 @@ public:
     PID_PointSize,    //!< Point size for vertices.
     PID_Opacity,      //!< Opacity coefficient from 0 to 1.
     PID_LineWidth,    //!< Line width.
+    PID_LineStyle,    //!< Line style (see ActAPI_LineStyle).
   //------------------//
     PID_Last = PID_Name + ActData_BaseNode::RESERVED_PARAM_RANGE
   };
@@ -163,6 +164,15 @@ public:
 
   asiData_EXPORT void
     SetLineWidth(const double val);
+
+  //! eturn the stored line style (see ActAPI_LineStyle).
+  asiData_EXPORT int
+    GetLineStyle() const;
+
+  //! Sets the line style to store.
+  //! \param[in] val the value to set (see ActAPI_LineStyle).
+  asiData_EXPORT void
+    SetLineStyle(const int val);
 
 // Initialization:
 public:

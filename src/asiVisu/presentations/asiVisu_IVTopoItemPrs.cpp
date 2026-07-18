@@ -34,6 +34,7 @@
 // asiVisu includes
 #include <asiVisu_ShapeDataProvider.h>
 #include <asiVisu_ShapePipeline.h>
+#include <asiVisu_Utils.h>
 
 // VTK includes
 #include <vtkMapper.h>
@@ -54,7 +55,8 @@ asiVisu_IVTopoItemPrs::asiVisu_IVTopoItemPrs(const Handle(ActAPI_INode)& N)
                                                          << N->Parameter(asiData_IVTopoItemNode::PID_TessAngDefl)
                                                          << N->Parameter(asiData_IVTopoItemNode::PID_PointSize)
                                                          << N->Parameter(asiData_IVTopoItemNode::PID_Opacity)
-                                                         << N->Parameter(asiData_IVTopoItemNode::PID_LineWidth) );
+                                                         << N->Parameter(asiData_IVTopoItemNode::PID_LineWidth)
+                                                         << N->Parameter(asiData_IVTopoItemNode::PID_LineStyle) );
 
   // Main pipeline
   Handle(asiVisu_ShapePipeline) pl = new asiVisu_ShapePipeline(false);
@@ -165,4 +167,9 @@ void asiVisu_IVTopoItemPrs::afterUpdatePipelines() const
   const double lw = DP->GetLineWidth();
 
   pl->Actor()->GetProperty()->SetLineWidth(lw);
+
+  /* Set line style */
+
+  asiVisu_Utils::ApplyLineStyle( pl->Actor(),
+                                 (ActAPI_LineStyle) DP->GetLineStyle() );
 }

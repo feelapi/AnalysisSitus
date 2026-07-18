@@ -34,6 +34,9 @@
 // asiVisu includes
 #include <asiVisu_DataProvider.h>
 
+// Active Data includes
+#include <ActAPI_IPlotter.h>
+
 // OCCT includes
 #include <Geom_Curve.hxx>
 #include <Geom2d_Curve.hxx>
@@ -92,6 +95,12 @@ public:
   virtual double GetLineWidth() const
   {
     return 1.;
+  }
+
+  //! \return line style for presentation (see ActAPI_LineStyle).
+  virtual int GetLineStyle() const
+  {
+    return LineStyle_Solid;
   }
 
 };

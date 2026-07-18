@@ -96,6 +96,10 @@ public:
   asiVisu_EXPORT virtual double
     GetLineWidth() const;
 
+  //! \return line style for visual presentation (see ActAPI_LineStyle).
+  asiVisu_EXPORT virtual int
+    GetLineStyle() const;
+
   //! Returns ID of the Data Node which is being sourced by the visualization
   //! pipeline. This ID is bound to the pipeline's actor in order to have a
   //! back-reference from Presentation to Data Object.

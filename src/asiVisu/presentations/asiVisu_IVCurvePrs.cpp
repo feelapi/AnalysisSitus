@@ -38,6 +38,7 @@
 #include <asiVisu_BCurveRepersPipeline.h>
 #include <asiVisu_CurvePipeline.h>
 #include <asiVisu_IVCurveDataProvider.h>
+#include <asiVisu_Utils.h>
 
 // VTK includes
 #include <vtkMapper.h>
@@ -312,4 +313,9 @@ void asiVisu_IVCurvePrs::afterUpdatePipelines() const
   const double lw = DP->GetLineWidth();
 
   pl->Actor()->GetProperty()->SetLineWidth(lw);
+
+  /* Set line style */
+
+  asiVisu_Utils::ApplyLineStyle( pl->Actor(),
+                                 (ActAPI_LineStyle) DP->GetLineStyle() );
 }

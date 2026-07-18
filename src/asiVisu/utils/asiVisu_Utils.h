@@ -324,6 +324,15 @@ public:
   asiVisu_EXPORT static vtkSmartPointer<vtkStringArray>
     InitStringArray(const char* theArrName);
 
+  //! Applies the passed line style to the given actor. A non-solid style is
+  //! rendered by modulating the line's alpha with a stipple texture, as the
+  //! line stipple of `vtkProperty` does not work in the OpenGL2 backend of VTK.
+  //! \param[in,out] pActor the actor to stylize.
+  //! \param[in]     style  the line style to apply.
+  asiVisu_EXPORT static void
+    ApplyLineStyle(vtkActor*              pActor,
+                   const ActAPI_LineStyle style);
+
   asiVisu_EXPORT static vtkSmartPointer<vtkProperty>
     DefaultBackfaceProp();
 
