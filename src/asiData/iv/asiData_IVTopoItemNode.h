@@ -165,7 +165,7 @@ public:
   asiData_EXPORT void
     SetLineWidth(const double val);
 
-  //! eturn the stored line style (see ActAPI_LineStyle).
+  //! Return the stored line style (see ActAPI_LineStyle).
   asiData_EXPORT int
     GetLineStyle() const;
 
