@@ -6017,8 +6017,8 @@ int ENGINE_GetPartHash(const Handle(asiTcl_Interp)& interp,
                        int                          argc,
                        const char**                 argv)
 {
-  (void) argc;
-  (void) argv;
+  const bool isMirrorSensitive = interp->HasKeyword(argc, argv, "mirror");
+  const bool isDraw            = interp->HasKeyword(argc, argv, "draw");
 
   // Get Part Node.
   Handle(asiData_PartNode) partNode = cmdEngine::model->GetPartNode();
@@ -6031,8 +6031,14 @@ int ENGINE_GetPartHash(const Handle(asiTcl_Interp)& interp,
   //
   Handle(asiAlgo_AAG) G = partNode->GetAAG();
 
+  // The plotter is only passed if the diagnostics are requested: for the
+  // hasher, having a plotter at hand means it should visualize.
+  asiAlgo_PartHasher hasher( G,
+                             interp->GetProgress(),
+                             isDraw ? interp->GetPlotter() : nullptr );
+
   // Send to interpreter.
-  *interp << asiAlgo_PartHasher( G, interp->GetProgress(), interp->GetPlotter() )();
+  *interp << hasher(std::nullopt, std::nullopt, isMirrorSensitive);
 
   return TCL_OK;
 }
@@ -6717,8 +6723,15 @@ void cmdEngine::Commands_Inspection(const Handle(asiTcl_Interp)&      interp,
   //-------------------------------------------------------------------------//
   interp->AddCommand("get-part-hash",
     //
-    "get-part-hash\n"
-    "\t Computes a quasi-unique hash code for the active part.",
+    "get-part-hash [-mirror] [-draw]\n"
+    "\t Computes a quasi-unique hash code for the active part.\n"
+    "\t If the '-mirror' keyword is passed, the handedness term is appended to\n"
+    "\t the hash code, so that a part and its mirrored counterpart are hashed\n"
+    "\t differently. The term reads 'h+' or 'h-' for the two opposite hands and\n"
+    "\t 'h0' for a part which has no handedness, being mirror-symmetric. The\n"
+    "\t sign is a convention: only the comparison of two parts is meaningful.\n"
+    "\t If the '-draw' keyword is passed, the weighted cloud of face centers\n"
+    "\t the handedness term is computed on is visualized.",
     //
     __FILE__, group, ENGINE_GetPartHash);
 

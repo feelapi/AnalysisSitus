@@ -108,69 +108,37 @@ TopoDS_Vertex Face_AddInternalVertex(TopoDS_Face aFace, TopoDS_Vertex iVertex)
     return TopoDS_Vertex();
 }
 
+#include <math_Jacobi.hxx>
+
 //-----------------------------------------------------------------------------
 
 int MISC_Test(const Handle(asiTcl_Interp)& interp,
               int                          argc,
               const char**                 argv)
 {
-  printf("Creating BRep topology... ");
-    gp_Pln plane(gp_Pnt(0.0, 0.0, 0.0), gp::DZ());
-    const Standard_Real uMin = 0.0;
-    const Standard_Real uMax = 100.0;
-    const Standard_Real vMin = 0.0;
-    const Standard_Real vMax = 50.0;
-    TopoDS_Face face = BRepBuilderAPI_MakeFace(plane, uMin, uMax, vMin, vMax);
-    
-    // Now add some INTERNAL vertices on the Face
-    Face_AddInternalVertex(face, BRepBuilderAPI_MakeVertex(gp_Pnt(40.0, 20.0, 0.0)));
-    Face_AddInternalVertex(face, BRepBuilderAPI_MakeVertex(gp_Pnt(60.0, 30.0, 0.0)));
-    Face_AddInternalVertex(face, BRepBuilderAPI_MakeVertex(gp_Pnt(77.0, 33.0, 0.0)));
-    printf(" OK\n");
+  math_Matrix A(1, 3, 1, 3, 0.);
+  //
+  A(1, 1) = 3.;  A(1, 2) = 1.;
+  A(2, 1) = 1.;  A(2, 2) = 3.;
+  A(3, 3) = 5.;
 
-    printf("Performing Incremental Mesh using BRepMesh...");
-    IMeshTools_Parameters    params;
-    params.Deflection = 1.0;
-    params.Angle      = 0.5;
-    // Make sure we request TopABS_Internal vertices to be included in the mesh
-    params.InternalVerticesMode = true;
-    BRepMesh_IncrementalMesh mesher(face, params);
+  math_Jacobi eigen(A);
+  //
+  if ( !eigen.IsDone() )
+    return 1;
 
-    if (!mesher.IsDone())
-    {
-      printf(" FAILED!\n");
-      return TCL_ERROR;
-    }
-    // Let's see what just transpired... hm
-    TopLoc_Location            loc;
-    Handle(Poly_Triangulation) tri = BRep_Tool::Triangulation(face, loc);
-    if (tri.IsNull())
-    {
-      printf("FAILED!\n");
-      return TCL_ERROR;
-    }
-    printf(" OK\n");
+  const math_Vector& values  = eigen.Values();
+  const math_Matrix& vectors = eigen.Vectors();
 
-    // BOOM GOES THE DYNAMITE (observe the first 3 entries coordinates'...)
-    printf("\n=== Nodes ===\n");
-    printf("Idx    |        X        |        Y        |        Z\n");
-    printf("-------+-----------------+-----------------+-----------------\n");
-    for (Standard_Integer i = 1; i <= tri->NbNodes(); ++i)
-    {
-      gp_Pnt p = tri->Node(i).Transformed(loc);
-      printf("%5d  | %15.6f | %15.6f | %15.6f\n", i, p.X(), p.Y(), p.Z());
-    }
+  for ( int k = 1; k <= 3; ++k )
+  {
+    std::cout << "lambda = " << values(k) << " : ";
+    //
+    for ( int row = 1; row <= 3; ++row )
+      std::cout << vectors(row, k) << " ";
 
-    // BOOM AGAIN (degenerate triangles with duplicate vertex indices...)
-    printf("\n=== Triangles ===\n");
-    printf("Idx    |   N1   |   N2   |   N3\n");
-    printf("-------+--------+--------+--------\n");
-    for (Standard_Integer i = 1; i <= tri->NbTriangles(); ++i)
-    {
-      Standard_Integer n1, n2, n3;
-      tri->Triangle(i).Get(n1, n2, n3);
-      printf("%5d  | %6d | %6d | %6d\n", i, n1, n2, n3);
-    }
+    std::cout << std::endl;
+  }
 
   return TCL_OK;
 }

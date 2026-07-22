@@ -1,0 +1,48 @@
+# Check that a mirrored part is hashed differently in the mirror-sensitive mode.
+#
+# The mirrored copy is produced by 'make-mirror', so it is an exact reflection
+# of the original part. All the terms of the hash code except the handedness one
+# are invariant w.r.t. reflections, therefore the two hash codes are expected
+# to differ in their trailing term only.
+
+set datafile [locate_data_file azv_clamp.stp]
+
+set mirrorFid 1
+
+# Read input geometry.
+clear; load-part $datafile; fit
+
+vdump -filename "${imagedir}/${test_image}_1.png"
+
+set hash        [get-part-hash -mirror]
+set hashNeutral [get-part-hash]
+
+make-mirror $mirrorFid
+fit
+
+vdump -filename "${imagedir}/${test_image}_2.png"
+
+set hashMirrored        [get-part-hash -mirror]
+set hashMirroredNeutral [get-part-hash]
+
+# The handedness is the only thing that may change.
+if { $hashNeutral != $hashMirroredNeutral } {
+  error "The default hash code is expected to be insensitive to mirroring, but it\
+         changed from '${hashNeutral}' to '${hashMirroredNeutral}'."
+}
+
+if { $hash == $hashMirrored } {
+  error "The mirrored part is expected to be hashed differently, but both the\
+         original and the mirrored parts give '${hash}'."
+}
+
+# Make sure the difference is the handedness term and not anything else.
+if { [string range $hash 0 end-1] != [string range $hashMirrored 0 end-1] } {
+  error "The hash codes '${hash}' and '${hashMirrored}' differ in more than the\
+         handedness term."
+}
+
+if { [string index $hash end] == "0" } {
+  error "The part has no handedness, so this case checks nothing.\
+         A part with two mirrored realizations is required here."
+}

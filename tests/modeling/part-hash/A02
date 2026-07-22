@@ -1,0 +1,27 @@
+# Check that the hash code does not depend on the spatial position of a part.
+#
+# The 'azv_clamp_tilted.stp' model is the very same clamp as 'azv_clamp.stp',
+# only placed differently in space. The axes of inertia are known to depend on
+# that placement, so this pair is the reference case for the whole family of
+# the position-dependency defects (see ASITUS #408).
+
+set datafile       [locate_data_file azv_clamp.stp]
+set datafileTilted [locate_data_file azv_clamp_tilted.stp]
+
+# Read input geometry.
+clear; load-part $datafile; fit
+
+vdump -filename "${imagedir}/${test_image}_1.png"
+
+set hash [get-part-hash -mirror]
+
+clear; load-part $datafileTilted; fit
+
+vdump -filename "${imagedir}/${test_image}_2.png"
+
+set hashTilted [get-part-hash -mirror]
+
+if { $hash != $hashTilted } {
+  error "The tilted part gives the hash code '${hashTilted}' while the same part\
+         in its original position gives '${hash}'."
+}

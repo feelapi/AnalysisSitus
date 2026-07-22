@@ -68,12 +68,44 @@ public:
 public:
 
   //! Computes hash code and returns it as a string.
-  //! \param[in] surfaceProps the precomputed global surface properties (if any).
-  //! \param[in] volumeProps  the precomputed global volume properties (if any).
+  //!
+  //! If the mirror-sensitive mode is requested, an extra handedness term is
+  //! appended to the hash code, so that a part and its mirrored counterpart
+  //! get different hash codes. That mode is off by default to keep the hash
+  //! codes backward-compatible.
+  //!
+  //! If a plotter was passed to the tool, the handedness computation is
+  //! visualized.
+  //!
+  //! \sa https://quaoar.su/blog/page/unique-hashes-for-mirrored-parts
+  //!
+  //! \param[in] surfaceProps    the precomputed global surface properties (if any).
+  //! \param[in] volumeProps     the precomputed global volume properties (if any).
+  //! \param[in] mirrorSensitive the Boolean flag indicating whether to append the
+  //!                            handedness term to the computed hash code.
   //! \return hash code as a string.
   asiAlgo_EXPORT t_asciiString
-    operator()(const std::optional<GProp_GProps>& surfaceProps = std::nullopt,
-               const std::optional<GProp_GProps>& volumeProps  = std::nullopt);
+    operator()(const std::optional<GProp_GProps>& surfaceProps    = std::nullopt,
+               const std::optional<GProp_GProps>& volumeProps     = std::nullopt,
+               const bool                         mirrorSensitive = false);
+
+protected:
+
+  //! Computes the handedness of the part, i.e., which of the two mirrored
+  //! realizations it is. The measure in question is a pseudo-scalar: it is
+  //! invariant w.r.t. rotations and translations, while it changes its sign on
+  //! reflections.
+  //!
+  //! Notice that the sign is a convention of this construction and does not
+  //! correspond to whatever a drawing may call the "left" or the "right" part.
+  //! Only the comparison of two parts carries a meaning: equal signs mean the
+  //! same hand, opposite signs mean opposite hands.
+  //! \param[in] charLength the characteristic size of the part used to convert
+  //!                       the relative tolerances to the absolute ones.
+  //! \return 1 and -1 for the two opposite hands, and 0 if the part has no
+  //!         handedness at all, being mirror-symmetric.
+  asiAlgo_EXPORT int
+    computeHandedness(const double charLength) const;
 
 protected:
 

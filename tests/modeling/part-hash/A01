@@ -1,0 +1,16 @@
+# Check that the default hash code of a part is reproduced exactly.
+
+set datafile [locate_data_file azv_clamp.stp]
+
+set refHash "22:33:13:1:1:60515.04:264218.47:x213.72y162.05z76.96"
+
+# Read input geometry.
+clear; load-part $datafile; fit
+
+vdump -filename "${imagedir}/${test_image}.png"
+
+set hash [get-part-hash]
+
+if { $hash != $refHash } {
+  error "Expected hash code '${refHash}' but returned '${hash}'."
+}

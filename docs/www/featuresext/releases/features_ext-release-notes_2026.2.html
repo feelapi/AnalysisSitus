@@ -102,6 +102,7 @@
 <h1 id="toc-changelog-smru-dxf">SMRU, DXF</h1>
 
 <ul>
+  <li class="no_bullet commit-msg">[SMRU] #1462: Hang on unfolding large-radius rolled sheet-metal solid.
   <li class="no_bullet commit-msg-wip">[SMRU] #1460: Segmentation fault on Linux during flat pattern maximization.
   <li class="no_bullet commit-msg-wip">[SMRU] #1407: Part with two-sided chamfers is not recognized as flat sheet metal (milling mode enabled).
   <li class="no_bullet commit-msg-wip">[SMRU] #1381: Generate DXF outline of recognized profiles instead of bitmap slice.
@@ -112,7 +113,7 @@
   <li class="no_bullet commit-msg-wip">[SMRU] #1316: Segmentation fault.
   <li class="no_bullet commit-msg">[SMRU] #1290: Inspector fails with segmentation fault on Linux.
   <li class="no_bullet commit-msg">[SMRU] #1243: Part tolerance becomes too high for processing on Linux.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1282: Unify hash code for mirrored parts.
+  <li class="no_bullet commit-msg-i">[SMRU] #1282: Distinguish hash codes of mirrored parts (see <a href="#toc-details-smru-1459">below</a>).
   <li class="no_bullet commit-msg-wip">[SMRU] #1289: Missing bend line for the ordinary folded part.
   <li class="no_bullet commit-msg-wip">[SMRU] Report face IDs of the base faces a hole belongs to.
   <li class="no_bullet commit-msg-wip">[SMRU] Incremental mode of bending sequence simulation if bend groups cannot be unfolded.
@@ -156,8 +157,44 @@
   <li class="no_bullet commit-msg-wip">[SMRU] #1454: Expose hole depth / blind-hole flag in hole detection output (relates to #1205).
   <li class="no_bullet commit-msg-i">[SMRU] #1455: New <code>-removeDirtyParts</code> mode strips junk sub-parts (dangling vertices, construction lines, empty topology) that inflate the assembly body count and stall welding-spot detection on garbage-laden STEP files.
   <li class="no_bullet commit-msg-wip">[SMRU] #1457: Sheet part misrecognized as Other due to non-sheet/sheet area ratio exceeding the magic weight=1.5.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1459: Geometric hash collisions &mdash; distinct parts classified as identical; confirm whether the flat-DXF-based hash ignores bend direction / sheet side.
+  <li class="no_bullet commit-msg-i">[SMRU] #1459: Geometric hash collisions &mdash; opposite-hand parts classified as identical (see <a href="#toc-details-smru-1459">below</a>).
 </ul>
+
+<h2 id="toc-details-smru-1459">Geometry hash tells opposite-hand parts apart</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1459</td>
+  <td class="code-cell commercial">#1282</td>
+</tr>
+</table>
+
+<p>
+  The geometry hash is the key used to detect duplicate bodies. Two customers independently reported the same defect: a part and its mirror image received one and the same hash and were therefore merged as duplicates. On the shop floor a left-hand bracket cannot be substituted for a right-hand one, so the merge is a production error rather than a cosmetic one.
+</p>
+
+<p>
+  The cause is structural rather than a matter of precision. Every term the hash was built from is <i>invariant under reflection</i>: mirroring maps each face onto exactly one face, so the topological counts cannot change; a reflection preserves all distances, so the surface area and the volume are preserved; and the bounding box is mirrored together with the part, so its three dimensions are the same three numbers. No refinement of the existing terms could ever separate a mirror pair, because these quantities are equal and not merely close.
+</p>
+
+<p>
+  The new version appends a <b>handedness</b> term, which is the first term of the hash sensitive to reflection. The part is reduced to the cloud of its face centers weighted by the face areas, and the cloud is described by its own principal directions. Along each direction a third-order moment measures which side the material leans to, and that is what gives every direction a definite orientation. Once the frame is oriented in this reproducible way, its handedness is a genuine property of the part: it survives rotations and translations, and it inverts under mirroring.
+</p>
+
+<div class="code"><pre>60:91:33:1:1:21594.51:53937.66:x155.42y89.62z31.64:h+
+60:91:33:1:1:21594.51:53937.66:x155.42y89.62z31.64:h-</pre></div>
+
+<p>
+  The term reads <span class="code-inline">h+</span> or <span class="code-inline">h-</span> for the two opposite hands, and <span class="code-inline">h0</span> for a part which has no handedness at all. The latter is not a failure: a mirror-symmetric part is its own mirror image, so there is nothing to distinguish, and such parts stay mutually comparable exactly as before. The same verdict is reported when the part is so nearly symmetric that its principal directions cannot be reproduced reliably; emitting an unstable answer would be worse than admitting that none exists.
+</p>
+
+<p>
+  <i>The sign is a convention of the algorithm.</i> It is derived from the geometry of the part and has no relation to what a drawing may call the "left" or the "right" version. Only the comparison of two parts carries a meaning: equal signs indicate the same hand, opposite signs indicate opposite hands.
+</p>
+
+<p class="note">
+  Because the term becomes a part of every reported hash, the hash codes produced by this version differ from those of the previous ones, and any stored values have to be recomputed.
+</p>
 
 <h2 id="toc-details-smru-1455">New -removeDirtyParts mode strips junk sub-parts from assemblies</h2>
 

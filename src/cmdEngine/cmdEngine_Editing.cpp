@@ -3096,6 +3096,115 @@ int ENGINE_MovePart(const Handle(asiTcl_Interp)& interp,
 
 //-----------------------------------------------------------------------------
 
+int ENGINE_MakeMirror(const Handle(asiTcl_Interp)& interp,
+                      int                          argc,
+                      const char**                 argv)
+{
+  if ( argc > 2 )
+  {
+    return interp->ErrorOnWrongArgs(argv[0]);
+  }
+
+  // Get Part Node.
+  Handle(asiData_PartNode) partNode = cmdEngine::model->GetPartNode();
+  //
+  if ( partNode.IsNull() || !partNode->IsWellFormed() )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Part Node is null or ill-defined.");
+    return TCL_ERROR;
+  }
+  //
+  Handle(asiAlgo_AAG) aag = partNode->GetAAG();
+  //
+  if ( aag.IsNull() )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "AAG is null.");
+    return TCL_ERROR;
+  }
+
+  // If the face ID is not passed, get the selected face.
+  TColStd_PackedMapOfInteger fids;
+  //
+  if ( argc == 2 )
+  {
+    fids.Add( atoi(argv[1]) );
+  }
+  else
+  {
+    if ( !cmdEngine::cf || !cmdEngine::cf->ViewerPart )
+    {
+      interp->GetProgress().SendLogMessage(LogErr(Normal) << "No face ID is passed and there is "
+                                                             "no viewer to pick the face in.");
+      return TCL_ERROR;
+    }
+
+    asiEngine_Part( cmdEngine::model, cmdEngine::cf->ViewerPart->PrsMgr() ).GetHighlightedFaces(fids);
+  }
+  //
+  if ( fids.Extent() != 1 )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Exactly one planar face is expected "
+                                                           "to define the mirror plane (%1 given)."
+                                                        << fids.Extent());
+    return TCL_ERROR;
+  }
+
+  const int fid = fids.GetMinimalMapped();
+  //
+  if ( fid < 1 || fid > aag->GetMapOfFaces().Extent() )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Face ID %1 is out of range." << fid);
+    return TCL_ERROR;
+  }
+
+  const TopoDS_Face& face = aag->GetFace(fid);
+
+  // The mirror plane is the host plane of the selected face.
+  BRepAdaptor_Surface bas(face);
+  //
+  if ( bas.GetType() != GeomAbs_Plane )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Face %1 is not planar." << fid);
+    return TCL_ERROR;
+  }
+
+  const gp_Pln& plane = bas.Plane();
+
+  gp_Trsf T;
+  T.SetMirror( plane.Position().Ax2() );
+
+  // The 'true' flag makes the transformation tool copy the geometry instead of
+  // sharing it with the original shape, so the mirrored part is self-contained.
+  TopoDS_Shape mirrored = BRepBuilderAPI_Transform(partNode->GetShape(), T, true);
+  //
+  if ( mirrored.IsNull() )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Failed to mirror the part.");
+    return TCL_ERROR;
+  }
+
+  // Substitute the active part.
+  cmdEngine::model->OpenCommand();
+  {
+    asiEngine_Part(cmdEngine::model).Update(mirrored);
+  }
+  cmdEngine::model->CommitCommand();
+
+  interp->GetProgress().SendLogMessage(LogInfo(Normal) << "The part is mirrored about the plane "
+                                                          "of the face %1." << fid);
+
+  // Actualize.
+  if ( cmdEngine::cf && cmdEngine::cf->ViewerPart )
+    cmdEngine::cf->ViewerPart->PrsMgr()->Actualize(partNode);
+  //
+  if ( cmdEngine::cf && cmdEngine::cf->ObjectBrowser )
+    cmdEngine::cf->ObjectBrowser->Populate();
+
+  return TCL_OK;
+}
+
+//-----------------------------------------------------------------------------
+
 int ENGINE_ConvertToBSurf(const Handle(asiTcl_Interp)& interp,
                           int                          argc,
                           const char**                 argv)
@@ -4924,6 +5033,18 @@ void cmdEngine::Commands_Editing(const Handle(asiTcl_Interp)&      interp,
     "\t to the global X, Y, Z axes.",
     //
     __FILE__, group, ENGINE_MovePart);
+
+  //-------------------------------------------------------------------------//
+  interp->AddCommand("make-mirror",
+    //
+    "make-mirror [<fid>]\n"
+    "\t Mirrors the active part about the plane of the given planar face and\n"
+    "\t substitutes the active part with the mirrored one. The mirrored shape\n"
+    "\t is a deep copy, i.e., it does not share geometry with the original.\n"
+    "\t If the face ID <fid> is not passed, the face selected in the viewer\n"
+    "\t is used.",
+    //
+    __FILE__, group, ENGINE_MakeMirror);
 
   //-------------------------------------------------------------------------//
   interp->AddCommand("convert-to-bsurf",

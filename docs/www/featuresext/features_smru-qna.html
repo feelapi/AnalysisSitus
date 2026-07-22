@@ -399,6 +399,26 @@
     </div>
   </details>
 
+  <details class="faq-item" id="q18">
+    <summary>
+      <span class="faq-question-marker">18</span>
+      <span class="faq-question-text">When we process an assembly with the <span class="code-inline">-gltf</span> flag, SMRU generates only one .glb file per individual part. Is there a way to generate a single .glb file for the entire assembly?</span>
+      <span class="faq-question-toggle"></span>
+      <a href="#q18" class="faq-question-anchor" title="Link to this question">#</a>
+    </summary>
+    <div class="faq-answer">
+      <p>
+        No, and this is intentional. With the <span class="code-inline">-gltf</span> flag, SMRU dumps one glTF file per body, named <span class="code-inline">&lt;basename&gt;_&lt;partId&gt;_&lt;bodyIndex&gt;.glb</span>. Note that the granularity here is a body rather than a part, so a multi-body part yields several .glb files.
+      </p>
+      <p>
+        The geometry and the product structure are reported separately on purpose. The assembly structure comes as a <span class="code-inline">sceneTree</span> node in the JSON output (see <a href="./features_smru-scene-tree.html">SMRU scene tree</a>), and the client application composes the scene from the per-body .glb files plus that tree. This lets the frontend implement "lazy loading" scenarios, where parts are fetched and displayed on demand instead of all at once. It also lets the SDK mesh parts gradually and report each .glb as it goes, rather than having to prepare meshes for the entire assembly before anything can be written. For huge assemblies, a single combined file would be problematic on both counts.
+      </p>
+      <p>
+        To make this work, pass the <span class="code-inline">-asm</span> argument to the executable. Besides emitting the scene tree, this flag also changes how the .glb files themselves are written: without it, each part is optimally reoriented into its own local frame, so the resulting meshes are not in assembly coordinates and cannot be placed using the scene-tree transformations.
+      </p>
+    </div>
+  </details>
+
 </div>
 
 <!-- [END] contents -->
