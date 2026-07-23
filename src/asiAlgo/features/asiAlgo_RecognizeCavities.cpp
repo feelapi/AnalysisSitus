@@ -40,12 +40,212 @@
 #include <asiAlgo_FeatureAttrAngle.h>
 
 // OpenCascade includes
+#include <BndLib_Add2dCurve.hxx>
+#include <BRepTools.hxx>
+#include <BRepTools_WireExplorer.hxx>
+#include <Bnd_Box2d.hxx>
+#include <Geom2d_Line.hxx>
 #include <TopExp_Explorer.hxx>
+#include <ShapeAnalysis_FreeBounds.hxx>
+
+// STL includes
+#include <functional>
+#include <vector>
+#include <algorithm>
+#include <unordered_set>
 
 #undef COUT_DEBUG
 #if defined COUT_DEBUG
   #pragma message("===== warning: COUT_DEBUG is enabled")
 #endif
+
+namespace
+{
+bool CollectEdgesBetweenVerticesCCW(const TopoDS_Wire&                                outerWire,
+                                    const TopoDS_Face&                                face,
+                                    const std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>>& uvPoints,
+                                    std::vector<std::vector<TopoDS_Edge>>&            outEdges)
+{
+  if (outerWire.IsNull())
+    return false;
+
+  //
+  std::vector<TopoDS_Edge> edges;
+  //
+  std::vector<gp_Pnt2d> startPoints;
+
+  for (BRepTools_WireExplorer wexp(outerWire); wexp.More(); wexp.Next())
+  {
+    const TopoDS_Edge& edge = wexp.Current();
+    TopoDS_Vertex v = wexp.CurrentVertex();
+    double param = BRep_Tool::Parameter(v, edge, face);
+    double f, l;
+    Handle(Geom2d_Curve) c2d = BRep_Tool::CurveOnSurface(edge, face, f, l);
+    gp_Pnt2d uv = c2d->Value(param);
+    edges.push_back(edge);
+    startPoints.push_back(uv);
+  }
+
+  const int n = static_cast<int>(edges.size());
+  if (n == 0)
+    return false;
+
+  bool isRev = face.Orientation() == TopAbs_REVERSED;
+
+  if (isRev)
+  {
+    std::vector<TopoDS_Edge> edgesLoc;
+    for (int index = 0; index < (int)edges.size(); ++index)
+    {
+      edgesLoc.insert(edgesLoc.begin(), edges[index]);
+    }
+    edges = edgesLoc;
+
+    std::vector<gp_Pnt2d> startPointsLoc;
+    for (int index = 0; index < (int)startPoints.size(); ++index)
+    {
+      startPointsLoc.insert(startPointsLoc.begin(), startPoints[index]);
+    }
+    startPoints = startPointsLoc;
+  }
+
+  //
+  auto findVertexIndex = [&](const gp_Pnt2d& uv) -> int
+  {
+    for (int i = 0; i < n; ++i)
+      if (startPoints[i].IsEqual(uv, Precision::Confusion()))
+        return i;
+    return -1;
+  };
+
+  std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>>::const_iterator itPs = uvPoints.cbegin();
+  for (; itPs != uvPoints.cend(); ++itPs)
+  {
+    int startIdx = findVertexIndex(itPs->first);
+    int endIdx = findVertexIndex(itPs->second);
+    if (startIdx < 0 || endIdx < 0)
+      return false;
+
+    //
+    if (startIdx == endIdx)
+      return false;
+
+    //
+    auto isCCWReachable = [&](int from, int to) -> bool
+    {
+      if (from <= to)
+        return true;
+      else
+        return true;
+    };
+
+    //
+    std::vector<int> selectedIndices;
+    int cur = startIdx;
+    while (true)
+    {
+      selectedIndices.push_back(isRev ? (cur + 1) % n : cur);
+      if (endIdx == 0)
+      {
+        if (cur == (n - 1))
+          break;
+      }
+      else
+      {
+        if (cur == (endIdx - 1))
+          break;
+      }
+      cur = (cur + 1) % n;
+    }
+
+    //
+    std::vector<TopoDS_Edge> outEdgesLoc;
+    for (int idx : selectedIndices)
+      outEdgesLoc.push_back(edges[idx]);
+    outEdges.push_back(outEdgesLoc);
+  }
+
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+static TopoDS_Edge findEdgeByUV(const TopoDS_Face& face,
+                                const gp_Pnt2d&    uv1,
+                                const gp_Pnt2d&    uv2)
+{
+  for (TopExp_Explorer exp(face, TopAbs_EDGE); exp.More(); exp.Next())
+  {
+    const TopoDS_Edge& edge = TopoDS::Edge(exp.Current());
+    double f, l;
+    Handle(Geom2d_Curve) pcurve = BRep_Tool::CurveOnSurface(edge, face, f, l);
+    if (pcurve.IsNull()) continue;
+
+    gp_Pnt2d pFirst = pcurve->Value(f);
+    gp_Pnt2d pLast = pcurve->Value(l);
+
+    if ((pFirst.IsEqual(uv1, Precision::Confusion()) && pLast.IsEqual(uv2, Precision::Confusion())) ||
+      (pFirst.IsEqual(uv2, Precision::Confusion()) && pLast.IsEqual(uv1, Precision::Confusion())))
+    {
+      return edge;
+    }
+  }
+  return TopoDS_Edge();
+}
+
+//-----------------------------------------------------------------------------
+
+static bool isEdge2DStraight(const TopoDS_Edge& edge,
+                             const TopoDS_Face& face)
+{
+  double f, l;
+  Handle(Geom2d_Curve) pcurve = BRep_Tool::CurveOnSurface(edge, face, f, l);
+  if (pcurve.IsNull()) return false;
+
+  //
+  return pcurve->IsKind(STANDARD_TYPE(Geom2d_Line));
+}
+
+//-----------------------------------------------------------------------------
+
+void filterNonStraightPairs2D(const TopoDS_Face&                          face,
+                              const std::vector<gp_Pnt2d>&                chain1,
+                              const std::vector<gp_Pnt2d>&                chain2,
+                              std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>>& out1,
+                              std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>>& out2)
+{
+  out1.clear();
+  out2.clear();
+  if (chain1.size() < 2 || chain1.size() != chain2.size())
+    return;
+
+  for (size_t i = 0; i < chain1.size() - 1; ++i)
+  {
+    const gp_Pnt2d& p1a = chain1[i];
+    const gp_Pnt2d& p1b = chain1[i + 1];
+    const gp_Pnt2d& p2a = chain2[i];
+    const gp_Pnt2d& p2b = chain2[i + 1];
+
+    TopoDS_Edge edge1 = findEdgeByUV(face, p1a, p1b);
+    TopoDS_Edge edge2 = findEdgeByUV(face, p2a, p2b);
+
+    bool keep = true;
+
+    //
+    if (!edge1.IsNull() && !edge2.IsNull())
+    {
+      if (isEdge2DStraight(edge1, face) && isEdge2DStraight(edge2, face))
+        keep = false;
+    }
+
+    if (keep)
+    {
+      out1.emplace_back(p1a, p1b);
+      out2.emplace_back(p2a, p2b);
+    }
+  }
+}
+}
 
 //-----------------------------------------------------------------------------
 
@@ -197,23 +397,150 @@ void asiAlgo_RecognizeCavities::findSeeds(asiAlgo_Feature& seeds)
 
     // Loop over the inner wires.
     const TopoDS_Wire& outerWire = asiAlgo_Utils::OuterWire(face);
-    //
-    for( TopExp_Explorer wexp(face, TopAbs_WIRE); wexp.More(); wexp.Next() )
+
+    std::vector<std::vector<TopoDS_Edge>> additionalWires;
+    Handle(Geom_SphericalSurface) sphereSurf;
+    Handle(Geom_CylindricalSurface) cylSurf;
+    if (asiAlgo_Utils::IsTypeOf<Geom_SphericalSurface>(face, sphereSurf) ||
+        asiAlgo_Utils::IsTypeOf<Geom_CylindricalSurface>(face, cylSurf))
     {
-      const TopoDS_Wire& wire = TopoDS::Wire( wexp.Current() );
+      double umin = 0.0, umax = 0.0, vmin = 0.0, vmax = 0.0;
+      BRepTools::UVBounds(face, umin, umax, vmin, vmax);
+
+      if (std::abs(std::abs(umax - umin) - 2.0 * M_PI) < Precision::Confusion())
+      {
+        GeomAdaptor_Surface bas(BRep_Tool::Surface(face));
+        const double uTol = bas.UResolution(Precision::Confusion());
+        const double vTol = bas.VResolution(Precision::Confusion());
+        const double uvtol = Max(uTol, vTol);
+
+        // Collect edges on bounds
+        std::vector<double> vUminVec;
+        std::vector<double> vUmaxVec;
+        for (TopExp_Explorer eexp(outerWire, TopAbs_EDGE); eexp.More(); eexp.Next())
+        {
+          const TopoDS_Edge& edgeOnWire = TopoDS::Edge(eexp.Current());
+          double f, l;
+          Handle(Geom2d_Curve) c2d = BRep_Tool::CurveOnSurface(edgeOnWire, face, f, l);
+
+          if (c2d.IsNull())
+          {
+            continue;
+          }
+
+          gp_Pnt2d fPnt2d = c2d->Value(f);
+          gp_Pnt2d lPnt2d = c2d->Value(l);
+
+          if (std::abs(fPnt2d.X() - umin) < Precision::Confusion())
+          {
+            vUminVec.push_back(fPnt2d.Y());
+          }
+          else if (std::abs(fPnt2d.X() - umax) < Precision::Confusion())
+          {
+            vUmaxVec.push_back(fPnt2d.Y());
+          }
+
+          if (std::abs(lPnt2d.X() - umin) < Precision::Confusion())
+          {
+            vUminVec.push_back(lPnt2d.Y());
+          }
+          else if (std::abs(lPnt2d.X() - umax) < Precision::Confusion())
+          {
+            vUmaxVec.push_back(lPnt2d.Y());
+          }
+        }
+
+        std::sort(vUminVec.begin(), vUminVec.end(), [](double a, double b) { return a > b; });
+        std::unordered_set<double> set2(vUmaxVec.begin(), vUmaxVec.end());
+        vUminVec.erase(
+          std::remove_if(vUminVec.begin(), vUminVec.end(),
+            [&](double val) { return set2.find(val) == set2.end(); }
+          ),
+          vUminVec.end()
+        );
+
+        std::vector<double> vUminVecLoc;
+        for (int index = 0; (int)index < vUminVec.size(); index = index + 2)
+        {
+          vUminVecLoc.push_back(vUminVec[index]);
+        }
+        vUminVec = vUminVecLoc;
+
+        if (vUminVec.size() >= 2)
+        {
+
+          std::vector<gp_Pnt2d> chain1;
+          std::vector<gp_Pnt2d> chain2;
+
+          for (int index = 0; (int)index < vUminVec.size(); ++index)
+          {
+            chain1.push_back(gp_Pnt2d(umin, vUminVec[index]));
+            chain2.insert(chain2.begin(), gp_Pnt2d(umax, vUminVec[index]));
+          }
+
+          std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>> out1;
+          std::vector<std::pair<gp_Pnt2d, gp_Pnt2d>> out2;
+          filterNonStraightPairs2D(face, chain1, chain2, out1, out2);
+          std::vector<std::vector<TopoDS_Edge>> outEdges1;
+          std::vector<std::vector<TopoDS_Edge>> outEdges2;
+          if (CollectEdgesBetweenVerticesCCW(outerWire, face, out1, outEdges1) &&
+              CollectEdgesBetweenVerticesCCW(outerWire, face, out2, outEdges2) &&
+              outEdges1.size() == outEdges2.size())
+          {
+            std::vector<TopoDS_Edge> edges;
+            for (int index = 0; (int)index < outEdges1.size(); ++index)
+            {
+              for (int index1 = 0; (int)index1 < outEdges1[index].size(); ++index1)
+              {
+                edges.push_back(outEdges1[index][index1]);
+              }
+              for (int index1 = 0; (int)index1 < outEdges2[index].size(); ++index1)
+              {
+                edges.push_back(outEdges2[index][index1]);
+              }
+            }
+            if (!edges.empty())
+            {
+              additionalWires.push_back(edges);
+            }
+          }
+
+        }
+
+      }
+
+    }
+    //
+    for (TopExp_Explorer wexp(face, TopAbs_WIRE); wexp.More(); wexp.Next())
+    {
+      const TopoDS_Wire& wire = TopoDS::Wire(wexp.Current());
       //
-      if ( wire.IsPartner(outerWire) )
+      if (wire.IsPartner(outerWire))
         continue;
 
+      std::vector<TopoDS_Edge> edges;
+      for (TopExp_Explorer eexp(wire, TopAbs_EDGE); eexp.More(); eexp.Next())
+      {
+        const TopoDS_Edge& edgeOnWire = TopoDS::Edge(eexp.Current());
+        edges.push_back(edgeOnWire);
+      }
+      if (!edges.empty())
+      {
+        additionalWires.push_back(edges);
+      }
+    }
+
+    for (int index = 0; index < (int)additionalWires.size(); ++index)
+    {
       /* The following code is dealing with inner contours only */
 
       bool isConvexOnly = true;
       asiAlgo_Feature nids;
 
       // Loop over the inner edges to check vexity.
-      for ( TopExp_Explorer eexp(wire, TopAbs_EDGE); eexp.More(); eexp.Next() )
+      for (int index1 = 0; index1 < (int)additionalWires[index].size(); ++index1)
       {
-        const TopoDS_Edge& edgeOnWire = TopoDS::Edge( eexp.Current() );
+        const TopoDS_Edge& edgeOnWire = TopoDS::Edge(additionalWires[index][index1]);
 
         // Get neighbors across the current edge.
         const asiAlgo_Feature&

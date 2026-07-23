@@ -93,6 +93,12 @@ protected:
     isConvex(const int          seed_face_id,
              const TopoDS_Wire& wire);
 
+  //! Checks that given wire has convex connection with adjacent faces.
+  //! \return true if adjacency is convex.
+  asiAlgo_EXPORT bool
+    isConvexVec(const int                       seed_face_id,
+                const std::vector<TopoDS_Edge>& wire);
+
   //! Checks that the feature candidate faces do not span the entire shape.
   //! \return true/false.
   asiAlgo_EXPORT bool
