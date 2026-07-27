@@ -158,6 +158,7 @@
   <li class="no_bullet commit-msg-i">[SMRU] #1455: New <code>-removeDirtyParts</code> mode strips junk sub-parts (dangling vertices, construction lines, empty topology) that inflate the assembly body count and stall welding-spot detection on garbage-laden STEP files.
   <li class="no_bullet commit-msg-wip">[SMRU] #1457: Sheet part misrecognized as Other due to non-sheet/sheet area ratio exceeding the magic weight=1.5.
   <li class="no_bullet commit-msg-i">[SMRU] #1459: Geometric hash collisions &mdash; opposite-hand parts classified as identical (see <a href="#toc-details-smru-1459">below</a>).
+  <li class="no_bullet commit-msg-wip">[SMRU] #1474: Extruded profile part remains unrecognized.
 </ul>
 
 <h2 id="toc-details-smru-1459">Geometry hash tells opposite-hand parts apart</h2>
@@ -194,6 +195,10 @@
 
 <p class="note">
   Because the term becomes a part of every reported hash, the hash codes produced by this version differ from those of the previous ones, and any stored values have to be recomputed.
+</p>
+
+<p>
+  The construction is described step by step in the <a href="https://quaoar.su/blog/page/unique-hashes-for-mirrored-parts">Unique hashes for mirrored parts</a> blog post.
 </p>
 
 <h2 id="toc-details-smru-1455">New -removeDirtyParts mode strips junk sub-parts from assemblies</h2>
@@ -365,6 +370,9 @@
 <h1 id="toc-changelog-cnc">CNC</h1>
 
 <ul>
+  <li class="no_bullet commit-msg-wip">[CNC] [<a href="https://gitlab.com/ssv/AnalysisSitus_extensions/-/milestones/96#tab-issues">Milestone</a>] Reimplement the negative volume decomposition for turned and milled parts. The horizontal-tessellator-based design has accumulated a large cluster of issues of the same character &mdash; gapped and overlapping cells, topologically invalid geometry, ordering problems, excessive point counts, poor performance and platform-dependent results &mdash; and point fixes have not converged. The replacement should be watertight by construction (union of the cells and the part equals the stock solid), should validate its own output and fail loudly instead of silently emitting an incomplete decomposition, should be deterministic across platforms, and should work on the exact analytic profile rather than a tessellated approximation.
+  <li class="no_bullet commit-msg">[CNC] #1471: Large turned part misclassified as milled: max turning diameter hardcoded to 500 mm.
+  <li class="no_bullet commit-msg-wip">[CNC] #1472: Gaps in negative-volume decomposition for a large turned part.
   <li class="no_bullet commit-msg-wip">[CNC] #1461: Recognize internal pockets via a finite tool-reach accessibility mode.
   <li class="no_bullet commit-msg-wip">[CNC] #1398: Missing negative cell for a groove in a lathed+milled part of a valve.
   <li class="no_bullet commit-msg-wip">[CNC] #1397: Helical groove is not recognized on lathed+milled part.
@@ -445,6 +453,7 @@
   <div class="mg-headline">Community reading:</div>
   <ul>
     <li class="community_ul_item">MG \ <a href="https://quaoar.su/blog/page/about-uninitialized-members-in-geom_rectangulartrimmedsurface">About uninitialized members in Geom_RectangularTrimmedSurface</a>.</li>
+    <li class="community_ul_item">MG \ <a href="https://quaoar.su/blog/page/unique-hashes-for-mirrored-parts">Unique hashes for mirrored parts</a>.</li>
   </ul>
 </div>
 

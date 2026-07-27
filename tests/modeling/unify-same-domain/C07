@@ -1,0 +1,29 @@
+# stock OCCT USD raises 'BRep_Tool:: TopoDS_Vertex hasn't gp_Pnt'.
+# Our maximizer has to survive this shape. Harvested from the sheet-metal corpus.
+
+# Set working variables.
+set datafile private/unify-same-domain/corpus/case-39-null-vertex-pnt.brep
+
+# Read input geometry.
+set datadir $env(ASI_TEST_DATA)
+clear
+load-brep $datadir/$datafile
+
+fit
+vdump -filename "${imagedir}/${test_image}_1.png"
+
+print-summary
+
+test-check-number-shape-entities -vertex 300 -edge 504 -wire 270 -face 206 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+test-check-shape-aabb-dim -xDim 363.00000019990802 -yDim 760.95955533537108 -zDim 91.296358401723921 -tol 1.0e-4
+
+# 1 degree: the tolerance this shape was harvested under.
+maximize-faces -angTol 0.0174532925199433
+
+test-check-number-shape-entities -vertex 300 -edge 504 -wire 270 -face 206 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+# Maximization must not change the bounding box.
+test-check-shape-aabb-dim -xDim 363.00000019990802 -yDim 760.95955533537108 -zDim 91.296358401723921 -tol 1.0e-4
+
+print-summary

@@ -1,0 +1,29 @@
+# stock OCCT USD returns faces with open contours in UV.
+# Our maximizer has to survive this shape. Harvested from the sheet-metal corpus.
+
+# Set working variables.
+set datafile private/unify-same-domain/corpus/case-45-open-contour.brep
+
+# Read input geometry.
+set datadir $env(ASI_TEST_DATA)
+clear
+load-brep $datadir/$datafile
+
+fit
+vdump -filename "${imagedir}/${test_image}_1.png"
+
+print-summary
+
+test-check-number-shape-entities -vertex 362 -edge 547 -wire 191 -face 187 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+test-check-shape-aabb-dim -xDim 455.65685444949196 -yDim 455.65685444949298 -zDim 50.00000010000003 -tol 1.0e-4
+
+# 1 degree: the tolerance this shape was harvested under.
+maximize-faces -angTol 0.0174532925199433
+
+test-check-number-shape-entities -vertex 356 -edge 504 -wire 154 -face 150 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+# Maximization must not change the bounding box.
+test-check-shape-aabb-dim -xDim 455.65685444949196 -yDim 455.65685444949298 -zDim 50.00000010000003 -tol 1.0e-4
+
+print-summary

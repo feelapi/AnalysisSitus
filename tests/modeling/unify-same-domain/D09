@@ -1,0 +1,29 @@
+# stock OCCT USD never returns (ApproxPCurve does not converge).
+# Our maximizer has to survive this shape. Harvested from the sheet-metal corpus.
+
+# Set working variables.
+set datafile private/unify-same-domain/corpus/case-58-hang.brep
+
+# Read input geometry.
+set datadir $env(ASI_TEST_DATA)
+clear
+load-brep $datadir/$datafile
+
+fit
+vdump -filename "${imagedir}/${test_image}_1.png"
+
+print-summary
+
+test-check-number-shape-entities -vertex 716 -edge 1167 -wire 465 -face 441 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+test-check-shape-aabb-dim -xDim 375.85290772000008 -yDim 37.103435213748526 -zDim 115.67669460601604 -tol 1.0e-4
+
+# 1 degree: the tolerance this shape was harvested under.
+maximize-faces -angTol 0.0174532925199433
+
+test-check-number-shape-entities -vertex 716 -edge 1142 -wire 452 -face 422 -shell 1 -solid 1 -compsolid 0 -compound 0
+
+# Maximization must not change the bounding box.
+test-check-shape-aabb-dim -xDim 375.85290772000008 -yDim 37.103435213748526 -zDim 115.67669460601604 -tol 1.0e-4
+
+print-summary
