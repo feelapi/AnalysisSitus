@@ -36,15 +36,9 @@ LINK_MOBIUS(
   mobiusPoly
 )
 
-LINK_OCCT()
-
-# cmdTest uses Draw_Chronometer from OCCT's Draw harness (TKDraw).
-if (WIN32)
-  set (cmdTest_TKDraw_LIB "TKDraw${CMAKE_STATIC_LIBRARY_SUFFIX}")
-else()
-  set (cmdTest_TKDraw_LIB "libTKDraw${CMAKE_SHARED_LIBRARY_SUFFIX}")
-endif()
-target_link_libraries(cmdTest ${3RDPARTY_OCCT_LIBRARY_DIR}/${cmdTest_TKDraw_LIB})
+LINK_OCCT(
+  TKDraw
+)
 
 #------------------------------------------------------------------------------
 # Installation

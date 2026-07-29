@@ -502,7 +502,7 @@ void asiUI_DialogBuildGordon::highlightEdges(const QString& idsText)
   // Parse the 1-based edge indices the same way as onApply().
   TColStd_PackedMapOfInteger edgeIndices;
   //
-  QStringList eidList = idsText.split(QRegExp("[\\D]+"), QString::SkipEmptyParts);
+  QStringList eidList = idsText.split(QRegularExpression("[\\D]+"), Qt::SkipEmptyParts);
   //
   for ( const auto& eidStr : eidList )
   {

@@ -26,10 +26,12 @@ message (STATUS "... zlib Debug Binary  dirs: ${3RDPARTY_zlib_DLL_DIR_DEBUG}")
 # Installation
 #--------------------------------------------------------------------------
 
-if (WIN32)
-  set (LIBS
-    zlib
-  )
+if (NOT BUILD_ALGO_ONLY)
+  if (WIN32)
+    set (LIBS
+      zlib
+    )
 
-  ASITUS_INSTALL_3RDPARTY (LIBS "zlib")
+    ASITUS_INSTALL_3RDPARTY (LIBS "zlib")
+  endif()
 endif()
