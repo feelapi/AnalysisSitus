@@ -77,6 +77,7 @@
 #include <asiAlgo_SampleFace.h>
 #include <asiAlgo_SegmentsInfoExtractor.h>
 #include <asiAlgo_Timer.h>
+#include <asiAlgo_TolerantEnvelope.h>
 #include <asiAlgo_Utils.h>
 
 // asiVisu includes
@@ -1930,12 +1931,23 @@ int ENGINE_CheckToler(const Handle(asiTcl_Interp)& interp,
                       int                          argc,
                       const char**                 argv)
 {
-  if ( argc != 1 && argc != 2 )
-  {
-    return interp->ErrorOnWrongArgs(argv[0]);
-  }
+  // The number of ranges is the only positional argument, and it is optional,
+  // so make sure not to consume a keyword instead of it.
+  int numRanges = 10;
+  //
+  if ( argc > 1 && argv[1][0] != '-' )
+    numRanges = atoi(argv[1]);
 
-  const int numRanges = ( (argc == 2) ? atoi(argv[1]) : 10 );
+  // Envelope-related keys.
+  const bool isGeom     = interp->HasKeyword(argc, argv, "geom");
+  const bool isVertices = interp->HasKeyword(argc, argv, "vertices");
+  const bool isEdges    = interp->HasKeyword(argc, argv, "edges");
+  //
+  double maxSize = 0.; // Non-positive value asks for the default size.
+  const bool hasMaxSize = interp->GetKeyValue<double>(argc, argv, "maxsize", maxSize);
+  //
+  // Passing an explicit size implies the normalization.
+  const bool isNormalize = interp->HasKeyword(argc, argv, "normalize") || hasMaxSize;
 
   Handle(asiEngine_Model)
     M = Handle(asiEngine_Model)::DownCast( interp->GetModel() );
@@ -1972,22 +1984,53 @@ int ENGINE_CheckToler(const Handle(asiTcl_Interp)& interp,
     shape2Check = M->GetPartNode()->GetShape();
   }
 
+  // There is no Presentation Manager in the batch mode. The Tolerant Shapes
+  // API takes a null manager gracefully: it then populates the Data Nodes
+  // without actualizing their presentations.
+  vtkSmartPointer<asiVisu_PrsManager> prsMgr;
+  //
+  if ( cmdEngine::cf && cmdEngine::cf->ViewerPart )
+    prsMgr = cmdEngine::cf->ViewerPart->PrsMgr();
+
   // Prepare API to analyze tolerances.
   asiEngine_TolerantShapes TolInfo( M,
-                                    cmdEngine::cf->ViewerPart->PrsMgr(),
+                                    prsMgr,
                                     interp->GetProgress(),
                                     interp->GetPlotter() );
+
+  // The tolerance envelopes, i.e., the spheres and the tubes drawn to scale.
+  // Unlike the range coloring, these show how much room the tolerances take
+  // compared to the neighboring features of the model.
+  int envelopeMode = 0;
+  //
+  if ( isVertices ) envelopeMode |= asiAlgo_TolerantEnvelope::Mode_Vertices;
+  if ( isEdges )    envelopeMode |= asiAlgo_TolerantEnvelope::Mode_Edges;
+  //
+  if ( !envelopeMode )
+    envelopeMode = asiAlgo_TolerantEnvelope::Mode_All; // Neither key passed: build both.
 
   // Perform tolerance analysis.
   M->OpenCommand();
   {
     TolInfo.Clean_All();
-    TolInfo.Populate(shape2Check, numRanges);
+
+    // The envelope settings live in the Tolerant Shapes Node so that they stay
+    // editable in the parameter editor once the analysis is done.
+    Handle(asiData_TolerantShapesNode)
+      tolShapes_n = M->GetPartNode()->GetTolerantShapes();
+    //
+    tolShapes_n->SetNumRanges    ( numRanges );
+    tolShapes_n->SetEnvShow      ( isGeom );
+    tolShapes_n->SetEnvNormalize ( isNormalize );
+    tolShapes_n->SetEnvMaxSize   ( maxSize );
+    tolShapes_n->SetEnvMode      ( envelopeMode );
+
+    TolInfo.Populate(shape2Check);
   }
   M->CommitCommand();
 
   // Update UI.
-  if ( cmdEngine::cf )
+  if ( cmdEngine::cf && cmdEngine::cf->ObjectBrowser )
     cmdEngine::cf->ObjectBrowser->Populate();
 
   return TCL_OK;
@@ -6238,10 +6281,36 @@ void cmdEngine::Commands_Inspection(const Handle(asiTcl_Interp)&      interp,
   //-------------------------------------------------------------------------//
   interp->AddCommand("check-toler",
     //
-    "check-toler [<numRanges>]\n"
+    "check-toler [<numRanges>] [-geom [-vertices] [-edges]\n"
+    "\t                          [-normalize] [-maxsize <value>]]\n"
     "\t Checks local tolerances in the part shape and distributes sub-shapes\n"
     "\t by distinct tolerance ranges. You can control the fineness of these tolerance ranges\n"
-    "\t using the <numRanges> optional argument (10 by default).",
+    "\t using the <numRanges> optional argument (10 by default).\n"
+    "\n"
+    "\t If the '-geom' key is passed, the tolerance envelopes are attached to the\n"
+    "\t range Nodes: the spheres covering the vertices and the tubes surrounding the\n"
+    "\t edges, both to scale. Toggle the visibility of an individual range in the\n"
+    "\t object browser to see the envelopes of that range alone. Use the '-vertices'\n"
+    "\t and '-edges' keys to build only the spheres or only the tubes (both are built\n"
+    "\t if neither key is passed).\n"
+    "\n"
+    "\t Every range is annotated with a label reporting the tolerance of its worst\n"
+    "\t sub-shape. The labels are switched on and off from the context menu of the\n"
+    "\t 'Tolerant shapes' Node in the object browser.\n"
+    "\n"
+    "\t By default the envelopes are drawn at the true scale, which is the honest\n"
+    "\t picture but leaves them sub-pixel on any reasonably healthy model. The\n"
+    "\t '-normalize' key renders the worst tolerance of the model with the size given\n"
+    "\t by '-maxsize' (2% of the bounding box diagonal if omitted) and scales all the\n"
+    "\t other envelopes by the same factor. Passing '-maxsize' implies '-normalize'.\n"
+    "\t The normalized envelopes remain comparable with each other, but no longer\n"
+    "\t with the features of the part.\n"
+    "\n"
+    "\t These settings are stored in the 'Tolerant shapes' Node and stay editable in\n"
+    "\t the parameter editor: changing them there rebuilds the envelopes in place\n"
+    "\t without recomputing the ranges. In particular, unticking 'Show envelopes'\n"
+    "\t drops the spheres and the tubes while keeping the colored ranges, and ticking\n"
+    "\t it back builds them again.",
     //
     __FILE__, group, ENGINE_CheckToler);
 

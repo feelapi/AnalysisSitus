@@ -270,7 +270,7 @@ void asiUI_ControlsAnalysis::onCheckToler()
   m_model->OpenCommand();
   {
     TolInfo.Clean_All();
-    TolInfo.Populate(shape2Check, 10);
+    TolInfo.Populate(shape2Check);
   }
   m_model->CommitCommand();
 

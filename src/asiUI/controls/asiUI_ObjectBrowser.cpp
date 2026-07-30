@@ -56,10 +56,12 @@
 #include <asiData_IVTopoItemNode.h>
 #include <asiData_OctreeNode.h>
 #include <asiData_RootNode.h>
+#include <asiData_TolerantShapesNode.h>
 #include <asiData_TriangulationNode.h>
 
 // asiVisu includes
 #include <asiVisu_PartPrs.h>
+#include <asiVisu_TolerantRangePrs.h>
 
 // asiAlgo includes
 #include <asiAlgo_JSON.h>
@@ -86,6 +88,7 @@
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QMainWindow>
+#include <QAction>
 #include <QMenu>
 #include <QStatusBar>
 #include <QTreeWidgetItemIterator>
@@ -704,6 +707,80 @@ void asiUI_ObjectBrowser::onHidePartEdges()
 
       m_viewers[k]->Repaint();
     }
+}
+
+//-----------------------------------------------------------------------------
+
+bool asiUI_ObjectBrowser::areTolerLabelsVisible(const Handle(ActAPI_INode)& tolShapes_n) const
+{
+  for ( Handle(ActAPI_IChildIterator) cit = tolShapes_n->GetChildIterator(true); cit->More(); cit->Next() )
+  {
+    Handle(ActAPI_INode) range_n = cit->Value();
+    //
+    if ( range_n.IsNull() || !range_n->IsWellFormed() )
+      continue;
+
+    for ( size_t k = 0; k < m_viewers.size(); ++k )
+    {
+      if ( !m_viewers[k] || !m_viewers[k]->PrsMgr()->IsPresented(range_n) )
+        continue;
+
+      Handle(asiVisu_TolerantRangePrs)
+        prs = Handle(asiVisu_TolerantRangePrs)::DownCast( m_viewers[k]->PrsMgr()->GetPresentation(range_n) );
+      //
+      if ( !prs.IsNull() )
+        return prs->AreLabelsVisible();
+    }
+  }
+
+  return false;
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_ObjectBrowser::onToggleTolerLabels()
+{
+  Handle(ActAPI_INode) selected_n;
+  if ( !this->selectedNode(selected_n) ) return;
+
+  if ( !selected_n->IsKind( STANDARD_TYPE(asiData_TolerantShapesNode) ) )
+    return;
+
+  // The labels of all the ranges are switched together, so the state of the
+  // first one decides where the whole group is heading.
+  bool isOn = false, isFirst = true;
+
+  for ( Handle(ActAPI_IChildIterator) cit = selected_n->GetChildIterator(true); cit->More(); cit->Next() )
+  {
+    Handle(ActAPI_INode) range_n = cit->Value();
+    //
+    if ( range_n.IsNull() || !range_n->IsWellFormed() )
+      continue;
+
+    for ( size_t k = 0; k < m_viewers.size(); ++k )
+    {
+      if ( !m_viewers[k] || !m_viewers[k]->PrsMgr()->IsPresented(range_n) )
+        continue;
+
+      Handle(asiVisu_TolerantRangePrs)
+        prs = Handle(asiVisu_TolerantRangePrs)::DownCast( m_viewers[k]->PrsMgr()->GetPresentation(range_n) );
+      //
+      if ( prs.IsNull() )
+        continue;
+
+      if ( isFirst )
+      {
+        isOn    = !prs->AreLabelsVisible();
+        isFirst = false;
+      }
+
+      prs->SetLabelsVisible(isOn);
+    }
+  }
+
+  for ( size_t k = 0; k < m_viewers.size(); ++k )
+    if ( m_viewers[k] )
+      m_viewers[k]->Repaint();
 }
 
 //-----------------------------------------------------------------------------
@@ -1713,6 +1790,21 @@ void asiUI_ObjectBrowser::populateContextMenu(const Handle(ActAPI_HNodeList)& ac
       isPresented = true;
       break;
     }
+  }
+
+  // The Tolerant Shapes Node groups the ranges and is not presented itself, so
+  // this toggle has to sit outside the "is presented" branch below. The labels
+  // are a pure view state, hence a menu toggle and not a Parameter: there is
+  // nothing about them worth storing in the Data Model.
+  if ( numSelected == 1 && node->IsKind( STANDARD_TYPE(asiData_TolerantShapesNode) ) )
+  {
+    QAction*
+      pLabelsAct = pMenu->addAction( "Show labels", this, SLOT( onToggleTolerLabels() ) );
+    //
+    pLabelsAct->setCheckable(true);
+    pLabelsAct->setChecked( this->areTolerLabelsVisible(node) );
+    //
+    pMenu->addSeparator();
   }
 
   if ( numSelected == 1 )

@@ -36,6 +36,7 @@
 
 // Active Data includes
 #include <ActData_BaseNode.h>
+#include <ActData_MeshParameter.h>
 #include <ActData_ShapeParameter.h>
 
 //! Node representing shapes with tolerances within a certain range.
@@ -62,6 +63,9 @@ public:
   // Geometry         //
   //------------------//
     PID_Shape,        //!< Tolerant shapes (packed in a compound).
+    PID_Envelope,     //!< Tolerance envelopes (spheres and tubes) as a mesh.
+    PID_LabelPos,     //!< Anchor points of the envelope labels (XYZ triplets).
+    PID_LabelValue,   //!< Tolerance values to show in the envelope labels.
   //------------------//
   // Other Parameters //
   //------------------//
@@ -100,6 +104,22 @@ public:
 
   asiData_EXPORT void
     SetShape(const TopoDS_Shape& shape);
+
+  asiData_EXPORT Handle(ActData_Mesh)
+    GetEnvelope() const;
+
+  asiData_EXPORT void
+    SetEnvelope(const Handle(ActData_Mesh)& mesh);
+
+  asiData_EXPORT Handle(HRealArray)
+    GetLabelPositions() const;
+
+  asiData_EXPORT Handle(HRealArray)
+    GetLabelValues() const;
+
+  asiData_EXPORT void
+    SetLabels(const Handle(HRealArray)& positions,
+              const Handle(HRealArray)& values);
 
   asiData_EXPORT void
     SetColor(const int);

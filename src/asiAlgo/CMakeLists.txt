@@ -122,6 +122,7 @@ set (aux_H_FILES
   auxiliary/asiAlgo_SegmentsInfoExtractor.h
   auxiliary/asiAlgo_SemanticCode.h
   auxiliary/asiAlgo_ShapeSerializer.h
+  auxiliary/asiAlgo_TolerantEnvelope.h
   auxiliary/asiAlgo_TopoSummary.h
   auxiliary/asiAlgo_UniformGrid.h
   auxiliary/asiAlgo_UnifySameDomain.h
@@ -176,6 +177,7 @@ set (aux_CPP_FILES
   auxiliary/asiAlgo_SegmentsInfoExtractor.cpp
   auxiliary/asiAlgo_SemanticCode.cpp
   auxiliary/asiAlgo_ShapeSerializer.cpp
+  auxiliary/asiAlgo_TolerantEnvelope.cpp
   auxiliary/asiAlgo_UnifySameDomain.cpp
   auxiliary/asiAlgo_Utils.cpp
 )

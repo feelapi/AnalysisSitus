@@ -161,6 +161,7 @@ protected slots:
   //
   void onHidePartEdges         ();
   void onShowPartEdges         ();
+  void onToggleTolerLabels     ();
   void onResetPartPrs          ();
   //
   void onSaveToSVG             ();
@@ -210,6 +211,10 @@ protected:
   bool selectedNodes (std::vector<std::pair<Handle(ActAPI_INode), QTreeWidgetItem*>>& nodesWithWidgets) const;
 
   /* Show/hide */
+
+  //! \return true if the labels of the tolerance ranges nested into the passed
+  //!         Node are currently visible.
+  bool areTolerLabelsVisible(const Handle(ActAPI_INode)& tolShapes_n) const;
 
   void showNodes     (const Handle(ActAPI_HNodeList)& nodes);
   void showOnlyNodes (const Handle(ActAPI_HNodeList)& nodes);

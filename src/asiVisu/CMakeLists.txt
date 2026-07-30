@@ -297,6 +297,7 @@ set (providers_H_FILES
   providers/asiVisu_SurfaceDeviationDataProvider.h
   providers/asiVisu_TessNormalsDataProvider.h
   providers/asiVisu_ThicknessDataProvider.h
+  providers/asiVisu_TolerantLabelsDataProvider.h
   providers/asiVisu_TriangulationDataProvider.h
   providers/asiVisu_VectorsDataProvider.h
 )
@@ -347,6 +348,7 @@ set (providers_CPP_FILES
   providers/asiVisu_SurfaceDeviationDataProvider.cpp
   providers/asiVisu_TessNormalsDataProvider.cpp
   providers/asiVisu_ThicknessDataProvider.cpp
+  providers/asiVisu_TolerantLabelsDataProvider.cpp
   providers/asiVisu_TriangulationDataProvider.cpp
   providers/asiVisu_VectorsDataProvider.cpp
 )

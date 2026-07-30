@@ -57,6 +57,15 @@ public:
   // Common           //
   //------------------//
     PID_Name,         //!< Name of the Node.
+    PID_NumRanges,    //!< Number of the tolerance ranges to distribute over.
+  //------------------//
+  // Envelopes        //
+  //------------------//
+    PID_GroupEnv,     //!< Group of the envelope settings.
+    PID_EnvShow,      //!< Whether the tolerance envelopes are built and shown.
+    PID_EnvNormalize, //!< Whether to normalize the envelopes to the max tolerance.
+    PID_EnvMaxSize,   //!< Size to render the worst tolerance with when normalizing.
+    PID_EnvMode,      //!< Kinds of the envelopes to build (bit mask).
   //------------------//
     PID_Last = PID_Name + ActData_BaseNode::RESERVED_PARAM_RANGE
   };
@@ -80,6 +89,39 @@ public:
 
   asiData_EXPORT void
     Init();
+
+// Convenience methods:
+public:
+
+  asiData_EXPORT int
+    GetNumRanges() const;
+
+  asiData_EXPORT void
+    SetNumRanges(const int numRanges);
+
+  asiData_EXPORT bool
+    GetEnvShow() const;
+
+  asiData_EXPORT void
+    SetEnvShow(const bool on);
+
+  asiData_EXPORT bool
+    GetEnvNormalize() const;
+
+  asiData_EXPORT void
+    SetEnvNormalize(const bool on);
+
+  asiData_EXPORT double
+    GetEnvMaxSize() const;
+
+  asiData_EXPORT void
+    SetEnvMaxSize(const double size);
+
+  asiData_EXPORT int
+    GetEnvMode() const;
+
+  asiData_EXPORT void
+    SetEnvMode(const int mode);
 
 protected:
 

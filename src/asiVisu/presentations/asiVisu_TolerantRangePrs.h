@@ -53,13 +53,28 @@ public:
   //! Pipelines.
   enum PipelineId
   {
-    Pipeline_Main = 1
+    Pipeline_Main = 1,
+    Pipeline_Envelope, //!< Spheres and tubes drawn to scale.
+    Pipeline_Labels    //!< Tolerance values annotating the envelopes.
   };
 
 public:
 
   asiVisu_EXPORT static Handle(asiVisu_Prs)
     Instance(const Handle(ActAPI_INode)& N);
+
+public:
+
+  //! Shows/hides the labels annotating the tolerance envelopes. This is a pure
+  //! view state and is therefore not stored anywhere: the labels come back
+  //! whenever the presentation is built anew.
+  //! \param[in] on true to show the labels, false to hide them.
+  asiVisu_EXPORT void
+    SetLabelsVisible(const bool on) const;
+
+  //! \return true if the labels annotating the envelopes are visible.
+  asiVisu_EXPORT bool
+    AreLabelsVisible() const;
 
 private:
 

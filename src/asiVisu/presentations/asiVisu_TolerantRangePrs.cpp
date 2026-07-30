@@ -32,8 +32,12 @@
 #include <asiVisu_TolerantRangePrs.h>
 
 // asiVisu includes
+#include <asiVisu_LabelsPipeline.h>
+#include <asiVisu_MeshDataProvider.h>
+#include <asiVisu_MeshPipeline.h>
 #include <asiVisu_ShapeDataProvider.h>
 #include <asiVisu_ShapePipeline.h>
+#include <asiVisu_TolerantLabelsDataProvider.h>
 
 // VTK includes
 #pragma warning(push, 0)
@@ -74,6 +78,56 @@ asiVisu_TolerantRangePrs::asiVisu_TolerantRangePrs(const Handle(ActAPI_INode)& N
 
   // Set color for the main actor.
   pl->Actor()->GetProperty()->SetColor( color.Red(), color.Green(), color.Blue() );
+
+  /* Pipeline for the tolerance envelopes. */
+
+  Handle(asiVisu_MeshDataProvider)
+    envelopeDP = new asiVisu_MeshDataProvider( N->GetId(),
+                                               Handle(ActData_MeshParameter)::DownCast( N->Parameter(asiData_TolerantRangeNode::PID_Envelope) ),
+                                               Handle(ActData_IntParameter)::DownCast( N->Parameter(asiData_TolerantRangeNode::PID_Color) ),
+                                               Handle(ActData_IntParameter)::DownCast( N->Parameter(asiData_TolerantRangeNode::PID_Color) ) );
+
+  Handle(asiVisu_MeshPipeline) envelopePl = new asiVisu_MeshPipeline();
+  //
+  this->addPipeline        ( Pipeline_Envelope, envelopePl );
+  this->assignDataProvider ( Pipeline_Envelope, envelopeDP );
+
+  // The envelopes share the color of the range they belong to.
+  envelopePl->Actor()->GetProperty()->SetColor( color.Red(), color.Green(), color.Blue() );
+
+  /* Pipeline for the labels reporting the tolerance values. */
+
+  Handle(asiVisu_TolerantLabelsDataProvider)
+    labelsDP = new asiVisu_TolerantLabelsDataProvider(rangeNode);
+
+  this->addPipeline        ( Pipeline_Labels, new asiVisu_LabelsPipeline );
+  this->assignDataProvider ( Pipeline_Labels, labelsDP );
+}
+
+//! Shows/hides the labels annotating the tolerance envelopes.
+//! \param[in] on true to show the labels, false to hide them.
+void asiVisu_TolerantRangePrs::SetLabelsVisible(const bool on) const
+{
+  Handle(asiVisu_LabelsPipeline)
+    pl = Handle(asiVisu_LabelsPipeline)::DownCast( this->GetPipeline(Pipeline_Labels) );
+  //
+  if ( pl.IsNull() )
+    return;
+
+  // The text is drawn by the dedicated 2D actor of the pipeline. The actor of
+  // the pipeline itself carries the anchor points only, so switching that one
+  // alone would have no visible effect whatsoever.
+  pl->GetLabelActor()->SetVisibility(on ? 1 : 0);
+  pl->Actor()        ->SetVisibility(on ? 1 : 0);
+}
+
+//! \return true if the labels annotating the envelopes are visible.
+bool asiVisu_TolerantRangePrs::AreLabelsVisible() const
+{
+  Handle(asiVisu_LabelsPipeline)
+    pl = Handle(asiVisu_LabelsPipeline)::DownCast( this->GetPipeline(Pipeline_Labels) );
+  //
+  return pl.IsNull() ? false : ( pl->GetLabelActor()->GetVisibility() != 0 );
 }
 
 //! Factory method for Presentation.

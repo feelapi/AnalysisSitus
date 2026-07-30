@@ -28,6 +28,20 @@
     <description>Display mode</description>
   </datum>
 
+  <!-- Number of the tolerance ranges -->
+  <datum id="Toler_NumRanges" format="" label="Number of ranges">
+    <domain type="Integer" min="1" max="1000" default="10"/>
+    <ui widget="SpinBox" widgetParams="step=1"/>
+    <description>Number of the tolerance ranges to distribute the sub-shapes over.</description>
+  </datum>
+
+  <!-- Size to render the worst tolerance with -->
+  <datum id="Toler_EnvMaxSize" format="%.6g" label="Max tolerance size">
+    <domain type="Float" min="0" max="1e99" default="0"/>
+    <ui widget="SpinBox" widgetParams="step=1.0"/>
+    <description>Size to render the worst tolerance of the model with. Zero asks for the default size.</description>
+  </datum>
+
   <!-- Display mode for mesh presentation -->
   <datum id="PrsMeshDisplayMode" format="" label="Display mode">
     <domain type="List" list="List-MeshDisplayMode" />
@@ -4018,9 +4032,9 @@
     <unit name="rad" si="yes"/>
   </dimension>
   <dimension name="temperature">
-    <unit name="°K" si="yes"/>
-    <unit name="°C" si="no" k="1" b="-273.15"/>
-    <unit name="°F" si="no" k="0.5555555555556" b="-255.3722222222"/>
+    <unit name="ï¿½K" si="yes"/>
+    <unit name="ï¿½C" si="no" k="1" b="-273.15"/>
+    <unit name="ï¿½F" si="no" k="0.5555555555556" b="-255.3722222222"/>
   </dimension>
 
 </datadictionary>

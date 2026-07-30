@@ -88,11 +88,41 @@ public:
 public:
 
   //! Populates Tolerant Shapes Node with the results of tolerance analysis.
-  //! \param[in] shape     shape in question.
-  //! \param[in] numRanges number of tolerance ranges to use.
+  //!
+  //! Whether the tolerance envelopes (the spheres covering the vertices and the
+  //! tubes surrounding the edges) are attached to the constructed ranges, and
+  //! how they are scaled, is defined by the settings stored in the Tolerant
+  //! Shapes Node, so store them there before calling this method.
+  //!
+  //! The number of the tolerance ranges is read from that Node as well.
+  //!
+  //! \param[in] shape shape in question.
   asiEngine_EXPORT void
-    Populate(const TopoDS_Shape& shape,
-             const int           numRanges);
+    Populate(const TopoDS_Shape& shape);
+
+  //! Redistributes the sub-shapes of the active part over the tolerance ranges
+  //! using the number of ranges stored in the Tolerant Shapes Node. Unlike
+  //! RebuildEnvelopes(), this recomputes the ranges themselves, so the existing
+  //! range Nodes are dropped and created anew.
+  //!
+  //! To be invoked in a transactional scope.
+  //!
+  //! \return true in case of success, false -- otherwise.
+  asiEngine_EXPORT bool
+    RecomputeRanges();
+
+  //! Rebuilds the tolerance envelopes of the already existing ranges using the
+  //! settings stored in the Tolerant Shapes Node. This is what makes those
+  //! settings live knobs in the parameter editor: the ranges themselves are
+  //! not recomputed, only their envelopes.
+  //!
+  //! If the envelopes are switched off, they are dropped instead of rebuilt.
+  //!
+  //! To be invoked in a transactional scope.
+  //!
+  //! \return true if at least one range Node was processed.
+  asiEngine_EXPORT bool
+    RebuildEnvelopes();
 
   //! Cleans all nested ranges.
   asiEngine_EXPORT void
@@ -110,6 +140,65 @@ public:
                  const int           colorNum,
                  const double        tolerMin,
                  const double        tolerMax);
+
+protected:
+
+  //! Reads the envelope settings from the Tolerant Shapes Node and resolves
+  //! everything that depends on the model itself: the reference size, the
+  //! automatic tolerance threshold, and the magnification factor implied by
+  //! the requested size of the worst tolerance.
+  //! \param[in]  shape    the shape the envelopes are built for.
+  //! \param[out] sizeRef  the diagonal of the bounding box of the shape.
+  //! \param[out] defl     the linear deflection the faceter would use.
+  //! \param[out] tolerMin the resolved tolerance threshold.
+  //! \param[out] mode     the kinds of envelopes to construct.
+  //! \param[out] scale    the resolved magnification factor.
+  asiEngine_EXPORT void
+    envelopeSettings(const TopoDS_Shape& shape,
+                     double&             sizeRef,
+                     double&             defl,
+                     double&             tolerMin,
+                     int&                mode,
+                     double&             scale);
+
+  //! Constructs the tolerance envelopes for the sub-shapes packed in the range
+  //! compound of the passed Node and stores them there together with the labels
+  //! reporting the tolerance values. Everything is stored even when nothing is
+  //! constructed: assigning the nulls is how the envelopes which are no longer
+  //! wanted get removed.
+  //! \param[in] range_n    the range Node to fill.
+  //! \param[in] sizeRef    the diagonal of the bounding box of the whole model.
+  //! \param[in] defl       the linear deflection for the edges.
+  //! \param[in] tolerMin   the tolerance threshold.
+  //! \param[in] mode       the kinds of envelopes to construct.
+  //! \param[in] scale      the magnification factor.
+  //! \param[in] nbSpheres  accumulator for the number of the constructed spheres.
+  //! \param[in] nbTubes    accumulator for the number of the constructed tubes.
+  asiEngine_EXPORT void
+    buildEnvelope(const Handle(asiData_TolerantRangeNode)& range_n,
+                  const double                             sizeRef,
+                  const double                             defl,
+                  const double                             tolerMin,
+                  const int                                mode,
+                  const double                             scale,
+                  int&                                     nbSpheres,
+                  int&                                     nbTubes);
+
+  //! Drops the tolerance envelope from the passed range Node. The label is left
+  //! alone: the labels do not depend on the envelopes in any way.
+  //! \param[in] range_n the range Node to clean up.
+  asiEngine_EXPORT void
+    clearEnvelope(const Handle(asiData_TolerantRangeNode)& range_n);
+
+  //! Stores the label of the passed range: the anchor point and the tolerance
+  //! value of the worst sub-shape of that range. This has nothing to do with
+  //! the envelopes and does not build any geometry, so a range is annotated
+  //! whether or not its spheres and tubes are there.
+  //! \param[in] range_n  the range Node to annotate.
+  //! \param[in] nbLabels accumulator for the number of the stored labels.
+  asiEngine_EXPORT void
+    buildLabel(const Handle(asiData_TolerantRangeNode)& range_n,
+               int&                                     nbLabels);
 
 protected:
 

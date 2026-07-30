@@ -41,6 +41,9 @@ asiData_TolerantRangeNode::asiData_TolerantRangeNode() : ActData_BaseNode()
 {
   REGISTER_PARAMETER(Name,  PID_Name);
   REGISTER_PARAMETER(Shape, PID_Shape);
+  REGISTER_PARAMETER(Mesh,      PID_Envelope);
+  REGISTER_PARAMETER(RealArray, PID_LabelPos);
+  REGISTER_PARAMETER(RealArray, PID_LabelValue);
   REGISTER_PARAMETER(Int,   PID_Color);
   REGISTER_PARAMETER(Real,  PID_TolerMin);
   REGISTER_PARAMETER(Real,  PID_TolerMax);
@@ -66,6 +69,8 @@ void asiData_TolerantRangeNode::Init()
 
   // Initialize Parameters with default values.
   this->SetShape    ( TopoDS_Shape() );
+  this->SetEnvelope ( nullptr );
+  this->SetLabels   ( nullptr, nullptr );
   this->SetColor    ( -1 );
   this->SetMinToler ( 0.0 );
   this->SetMaxToler ( 0.0 );
@@ -104,6 +109,52 @@ TopoDS_Shape asiData_TolerantRangeNode::GetShape() const
 void asiData_TolerantRangeNode::SetShape(const TopoDS_Shape& shape)
 {
   ActParamTool::AsShape( this->Parameter(PID_Shape) )->SetShape(shape);
+}
+
+//-----------------------------------------------------------------------------
+
+//! \return stored mesh of the tolerance envelopes.
+Handle(ActData_Mesh) asiData_TolerantRangeNode::GetEnvelope() const
+{
+  return ActParamTool::AsMesh( this->Parameter(PID_Envelope) )->GetMesh();
+}
+
+//-----------------------------------------------------------------------------
+
+//! Sets the mesh of the tolerance envelopes.
+//! \param[in] mesh the mesh to set.
+void asiData_TolerantRangeNode::SetEnvelope(const Handle(ActData_Mesh)& mesh)
+{
+  ActParamTool::AsMesh( this->Parameter(PID_Envelope) )->SetMesh(mesh);
+}
+
+//-----------------------------------------------------------------------------
+
+//! \return the anchor points of the envelope labels as XYZ triplets.
+Handle(HRealArray) asiData_TolerantRangeNode::GetLabelPositions() const
+{
+  return ActParamTool::AsRealArray( this->Parameter(PID_LabelPos) )->GetArray();
+}
+
+//-----------------------------------------------------------------------------
+
+//! \return the tolerance values to show in the envelope labels.
+Handle(HRealArray) asiData_TolerantRangeNode::GetLabelValues() const
+{
+  return ActParamTool::AsRealArray( this->Parameter(PID_LabelValue) )->GetArray();
+}
+
+//-----------------------------------------------------------------------------
+
+//! Sets the envelope labels. The two arrays are set together as they are
+//! meaningless one without another: the i-th value is shown at the i-th point.
+//! \param[in] positions the anchor points as XYZ triplets.
+//! \param[in] values    the tolerance values.
+void asiData_TolerantRangeNode::SetLabels(const Handle(HRealArray)& positions,
+                                          const Handle(HRealArray)& values)
+{
+  ActParamTool::AsRealArray( this->Parameter(PID_LabelPos)   )->SetArray(positions);
+  ActParamTool::AsRealArray( this->Parameter(PID_LabelValue) )->SetArray(values);
 }
 
 //-----------------------------------------------------------------------------

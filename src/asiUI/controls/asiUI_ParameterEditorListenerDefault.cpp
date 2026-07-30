@@ -35,6 +35,7 @@
 #include <asiEngine_Part.h>
 #include <asiEngine_RE.h>
 #include <asiEngine_Thickness.h>
+#include <asiEngine_TolerantShapes.h>
 
 // asiData includes
 #include <asiData_RootNode.h>
@@ -162,6 +163,37 @@ void asiUI_ParameterEditorListenerDefault::afterParameterChanged(const Handle(Ac
         edge_n->DisconnectTreeFunction(asiData_ReEdgeNode::PID_FuncSmoothenCorners);
         edge_n->DisconnectTreeFunction(asiData_ReEdgeNode::PID_FuncSmoothenPatches);
       }
+    }
+  }
+
+  /* ========================================
+   *  Customization for Tolerant Shapes Node
+   * ======================================== */
+
+  else if ( N->IsKind( STANDARD_TYPE(asiData_TolerantShapesNode) ) )
+  {
+    asiEngine_TolerantShapes tolApi( m_cf->Model,
+                                     m_cf->ViewerPart ? m_cf->ViewerPart->PrsMgr() : nullptr,
+                                     m_cf->Progress,
+                                     m_cf->Plotter );
+
+    // Changing the number of ranges redistributes the sub-shapes, so the range
+    // Nodes are dropped and created anew. The Object Browser is repopulated
+    // accordingly.
+    if ( pid == asiData_TolerantShapesNode::PID_NumRanges )
+    {
+      tolApi.RecomputeRanges();
+      //
+      m_obUpdateType = OB_UpdateType_All;
+    }
+
+    // The envelope settings are cheaper knobs: they rebuild the spheres and
+    // the tubes of the existing ranges in place, leaving the ranges alone.
+    else if ( pid == asiData_TolerantShapesNode::PID_EnvShow      ||
+              pid == asiData_TolerantShapesNode::PID_EnvNormalize ||
+              pid == asiData_TolerantShapesNode::PID_EnvMaxSize )
+    {
+      tolApi.RebuildEnvelopes();
     }
   }
 
