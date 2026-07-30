@@ -43,6 +43,7 @@
 // asiUI includes
 #include <asiUI_Common.h>
 #include <asiUI_IV.h>
+#include <asiUI_XdeUtils.h>
 
 // OCCT includes
 #include <TColStd_MapIteratorOfPackedMapOfInteger.hxx>
@@ -51,7 +52,9 @@
 // Qt includes
 #pragma warning(push, 0)
 #include <QApplication>
+#include <QBrush>
 #include <QClipboard>
+#include <QColor>
 #include <QHeaderView>
 #include <QMenu>
 #include <QTreeWidgetItemIterator>
@@ -145,6 +148,23 @@ void asiUI_XdeBrowser::Populate()
     return;
   }
 
+  // Remember which rows are expanded before anything is torn down. This has to
+  // happen while the *old* graph is still in place, because reconstructing a
+  // row's assembly item ID needs it. Rows are keyed by that ID rather than by
+  // pointer or by graph node index, so the state survives a rebuild in which
+  // the tree is repopulated from scratch.
+  const bool    hadContent = ( this->topLevelItemCount() > 0 );
+  QSet<QString> expandedIds;
+  //
+  if ( hadContent )
+  {
+    for ( QTreeWidgetItemIterator it(this); *it; ++it )
+    {
+      if ( (*it)->isExpanded() )
+        expandedIds.insert( AsciiStr2QStr( this->assemblyItemIdForItem(*it).ToString() ) );
+    }
+  }
+
   // Prepare assembly graph.
   m_asmGraph = new asiAsm::xde::Graph(m_doc);
 
@@ -173,13 +193,109 @@ void asiUI_XdeBrowser::Populate()
     this->addChildren(rootId, rootUi);
   }
 
-  this->adjustSize();
+  if ( hadContent )
+  {
+    // Restore the previous expansion state. The iterator walks in pre-order,
+    // so a parent is always expanded before its children are visited, which is
+    // what makes a single pass sufficient.
+    for ( QTreeWidgetItemIterator it(this); *it; ++it )
+    {
+      if ( expandedIds.contains( AsciiStr2QStr( this->assemblyItemIdForItem(*it).ToString() ) ) )
+        (*it)->setExpanded(true);
+    }
+  }
+  else
+  {
+    // Nothing to restore: show the first level, so that the tree opens on
+    // something more useful than a single collapsed root.
+    this->expandToDepth(0);
+  }
+
+  // Size the columns to their contents, so that the names are readable without
+  // dragging the header about. Done after the expansion state is settled, so
+  // that the widths account for the rows which are actually on screen.
+  //
+  // What is deliberately *not* done here is resizing the widget itself. This
+  // tree lives inside a layout, which owns its geometry; adjusting its size
+  // here shrank it to the extent of however many rows happened to be expanded,
+  // which after a repopulation (root collapsed) is a single row -- leaving a
+  // small box stranded in the corner of its pane.
+  for ( int col = 0; col < this->columnCount(); ++col )
+    this->resizeColumnToContents(col);
 }
 
 //-----------------------------------------------------------------------------
 
-void asiUI_XdeBrowser::SetSelectedAssemblyItemId(const asiAsm::xde::AssemblyItemId& asiUI_NotUsed(nodeId))
+void asiUI_XdeBrowser::SetSelectedAssemblyItemId(const asiAsm::xde::AssemblyItemId& nodeId)
 {
+  asiAsm::xde::AssemblyItemIds items;
+  //
+  if ( !nodeId.IsNull() )
+    items.Append(nodeId);
+
+  this->SetSelectedAssemblyItemIds(items);
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_XdeBrowser::GetSelectedAssemblyItemIds(asiAsm::xde::AssemblyItemIds& items) const
+{
+  const QList<QTreeWidgetItem*> selected = this->selectedItems();
+  //
+  for ( QList<QTreeWidgetItem*>::const_iterator it = selected.begin(); it != selected.end(); ++it )
+  {
+    const asiAsm::xde::AssemblyItemId item = this->assemblyItemIdForItem(*it);
+    //
+    if ( !item.IsNull() )
+      items.Append(item);
+  }
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_XdeBrowser::SetSelectedAssemblyItemIds(const asiAsm::xde::AssemblyItemIds& items)
+{
+  // Setting the selection row by row would emit itemSelectionChanged() on
+  // every step. Signals are muted for the whole update instead: the caller
+  // requested this selection, so it does not need to be told about it.
+  const bool wasBlocked = this->blockSignals(true);
+  {
+    this->clearSelection();
+
+    if ( !items.IsEmpty() )
+    {
+      // The tree is not indexed by assembly item ID, so the rows are matched
+      // by reconstructing the ID of each one. The reconstruction is the same
+      // one used for reporting the selection, hence the two directions cannot
+      // drift apart. Lookup goes through a string set to keep this linear in
+      // the number of rows rather than quadratic.
+      QSet<QString> wanted;
+      //
+      for ( asiAsm::xde::AssemblyItemIds::Iterator it(items); it.More(); it.Next() )
+        wanted.insert( AsciiStr2QStr( it.Value().ToString() ) );
+
+      QTreeWidgetItem* firstMatch = nullptr;
+      //
+      for ( QTreeWidgetItemIterator it(this); *it; ++it )
+      {
+        if ( !wanted.contains( AsciiStr2QStr( this->assemblyItemIdForItem(*it).ToString() ) ) )
+          continue;
+
+        // Expand ancestors so that the row is reachable.
+        for ( QTreeWidgetItem* parent = (*it)->parent(); parent; parent = parent->parent() )
+          parent->setExpanded(true);
+
+        (*it)->setSelected(true);
+
+        if ( !firstMatch )
+          firstMatch = *it;
+      }
+
+      if ( firstMatch )
+        this->scrollToItem(firstMatch);
+    }
+  }
+  this->blockSignals(wasBlocked);
 }
 
 //-----------------------------------------------------------------------------
@@ -306,9 +422,70 @@ void asiUI_XdeBrowser::onContextMenu(QPoint pos)
     }
 
     menu->addAction( "Show (sub)assembly", this, SLOT( onShowSubassembly() ) );
+
+    // Offered only when there is actually something to expand, so that the
+    // command is never a silent no-op.
+    if ( this->hasCompoundsToExpand() )
+      menu->addAction( "Expand compounds", this, SLOT( onExpandCompounds() ) );
   }
 
   menu->popup( this->mapToGlobal(pos) );
+}
+
+//-----------------------------------------------------------------------------
+
+bool asiUI_XdeBrowser::hasCompoundsToExpand() const
+{
+  // A subassembly is a legitimate starting point: what gets expanded is the
+  // compound parts underneath it, so the leaves are what has to be inspected.
+  asiAsm::xde::AssemblyItemIds seed, leaves;
+  this->GetSelectedAssemblyItemIds(seed);
+  //
+  if ( seed.IsEmpty() )
+    return false;
+  //
+  m_doc->GetLeafAssemblyItems(seed, leaves);
+
+  for ( asiAsm::xde::AssemblyItemIds::Iterator it(leaves); it.More(); it.Next() )
+  {
+    const TopoDS_Shape shape = m_doc->GetShape( it.Value() );
+
+    if ( !shape.IsNull() && ( shape.ShapeType() == TopAbs_COMPOUND ) )
+      return true;
+  }
+
+  return false;
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_XdeBrowser::onExpandCompounds()
+{
+  // ExpandCompounds() expects the parts to start from, not the subassembly
+  // that contains them; this mirrors what the `asm-xde-xcompounds` command
+  // does with its `-items` argument.
+  asiAsm::xde::AssemblyItemIds seed, leaves;
+  this->GetSelectedAssemblyItemIds(seed);
+  //
+  if ( seed.IsEmpty() )
+    return;
+  //
+  m_doc->GetLeafAssemblyItems(seed, leaves);
+
+  TIMER_NEW
+  TIMER_GO
+
+  m_doc->ExpandCompounds(leaves);
+
+  TIMER_FINISH
+  TIMER_COUT_RESULT_NOTIFIER(m_cf->Progress, "Expand compounds")
+
+  // The product structure has changed, so the tree no longer describes the
+  // document and has to be rebuilt from scratch. Whoever owns a 3D scene over
+  // this document has to rebuild it too, hence the signal.
+  this->Populate();
+
+  emit structureChanged();
 }
 
 //-----------------------------------------------------------------------------
@@ -458,21 +635,63 @@ void asiUI_XdeBrowser::onSetActivePart()
     return;
   }
 
-  // Extract naming (if any).
+  // Extract naming (if any). A tree node addresses the prototype rather than
+  // any of its occurrences, so the shape is unlocated and the names still
+  // refer to the very subshapes they were recorded against.
   Handle(asiAlgo_Naming) naming = m_doc->GetNaming(partId);
 
-  asiEngine_Part partApi(m_cf->Model);
+  asiUI_XdeUtils::SetActivePart(m_cf, rep->GetShape(), naming);
+}
 
-  // Update part.
-  m_cf->Model->OpenCommand(); // tx start
+//-----------------------------------------------------------------------------
+
+void asiUI_XdeBrowser::SetHiddenItems(const asiAsm::xde::AssemblyItemIds& hiddenItems)
+{
+  // Lookup by string keeps this independent of the OCCT hashers and makes the
+  // per-row test a hash probe rather than a scan.
+  QSet<QString> hidden;
+  //
+  for ( asiAsm::xde::AssemblyItemIds::Iterator it(hiddenItems); it.More(); it.Next() )
+    hidden.insert( AsciiStr2QStr( it.Value().ToString() ) );
+
+  for ( int i = 0; i < this->topLevelItemCount(); ++i )
+    this->applyHiddenState(this->topLevelItem(i), hidden);
+}
+
+//-----------------------------------------------------------------------------
+
+bool asiUI_XdeBrowser::applyHiddenState(QTreeWidgetItem*     item,
+                                        const QSet<QString>& hidden)
+{
+  bool isGreyed;
+
+  if ( item->childCount() == 0 )
   {
-    partApi.Update(rep->GetShape(), nullptr, true);
-    partApi.GetPart()->SetNaming(naming);
+    isGreyed = hidden.contains( AsciiStr2QStr( this->assemblyItemIdForItem(item).ToString() ) );
   }
-  m_cf->Model->CommitCommand(); // tx commit
+  else
+  {
+    // Every child has to be visited to get its own appearance right, so the
+    // conjunction is accumulated rather than short-circuited.
+    isGreyed = true;
+    //
+    for ( int i = 0; i < item->childCount(); ++i )
+    {
+      const bool isChildGreyed = this->applyHiddenState(item->child(i), hidden);
+      //
+      isGreyed = isGreyed && isChildGreyed;
+    }
+  }
 
-  // Actualize.
-  m_cf->ViewerPart->PrsMgr()->Actualize(m_cf->Model->GetPartNode(), false, true);
+  for ( int col = 0; col < this->columnCount(); ++col )
+  {
+    if ( isGreyed )
+      item->setForeground( col, QBrush( QColor(128, 128, 128) ) );
+    else
+      item->setData(col, Qt::ForegroundRole, QVariant()); // Back to the stylesheet default.
+  }
+
+  return isGreyed;
 }
 
 //-----------------------------------------------------------------------------

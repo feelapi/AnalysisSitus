@@ -76,7 +76,12 @@ public:
 
 public:
 
-  //! Sets the max allowed feature size.
+  //! Sets the max allowed feature size, which is the max extent of the
+  //! feature's axis-aligned bounding box. A feature exceeding this size is
+  //! rejected for being long even when it is thin.
+  //!
+  //! Pass zero or an infinite value to leave this limit unset.
+  //!
   //! \param[in] maxSize the feature size to set.
   asiAlgo_EXPORT void
     SetMaxSize(const double maxSize);
@@ -84,6 +89,20 @@ public:
   //! \return the max allowed feature size.
   asiAlgo_EXPORT double
     GetMaxSize() const;
+
+  //! Sets the max allowed feature volume, which is the volume of the feature's
+  //! ORIENTED bounding box. This limit measures how BULKY a feature is, and
+  //! unlike \ref SetMaxSize() it does not reject a feature for merely being
+  //! long: a cutout running along the whole part but as thin as its wall stays
+  //! well within a modest volume limit.
+  //!
+  //! \param[in] maxVolume the feature volume to set.
+  asiAlgo_EXPORT void
+    SetMaxVolume(const double maxVolume);
+
+  //! \return the max allowed feature volume.
+  asiAlgo_EXPORT double
+    GetMaxVolume() const;
 
   //! \return cavity features distributed by their base faces.
   asiAlgo_EXPORT const t_cavities&
@@ -110,8 +129,11 @@ protected:
 
 protected:
 
-  //! Max allowed feature size.
+  //! Max allowed feature size (the max extent of its AABB).
   double m_fMaxSize;
+
+  //! Max allowed feature volume (the volume of its OBB).
+  double m_fMaxVolume;
 
   //! Recognized cavities and their base faces.
   t_cavities m_cavities;

@@ -8,8 +8,15 @@ proc __recognize-cavities {} {
   global refFids
   global datafile
   global maxSize
+  global maxVolume
   global imagedir
   global test_image
+
+  # The volume limit is optional: zero means that it is not imposed at all,
+  # which is what the command assumes by default.
+  if { [info exists maxVolume] == 0 } {
+    set maxVolume 0
+  }
 
   clear
 
@@ -24,7 +31,10 @@ proc __recognize-cavities {} {
   vdump -filename "${imagedir}/${test_image}_1.png"
 
   # Recognize all cavities.
-  set fids [recognize-cavities -size $maxSize]
+  set fids [recognize-cavities -size $maxSize -volume $maxVolume]
+  #
+  # Do not let the volume limit leak into the subsequent test cases of this grid.
+  unset maxVolume
   #
   puts "Recognized face IDs: $fids"
   #

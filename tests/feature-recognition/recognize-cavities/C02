@@ -1,0 +1,14 @@
+# The same tube as in C01, recognized with a limit on the feature volume, i.e.
+# on how bulky a feature is. The slot is 2 x 6 x 150 = 1800, while the interior
+# channel of the tube is 21 x 46 x 300 = 289800, which is 77 percent of the whole
+# bounding volume of the part. So the channel no longer passes and only the slot
+# is recognized. Neither the length of the slot (150) nor its width (6) matters
+# for this limit, only the bulk does.
+
+# Set working variables.
+set datafile  public/cad/tube-with-wall-slot.brep
+set maxSize   0
+set maxVolume 37500
+set refFids   { 11 12 13 14 }
+
+__recognize-cavities

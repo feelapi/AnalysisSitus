@@ -54,7 +54,8 @@ asiAlgo_RecognizeCavities::asiAlgo_RecognizeCavities(const TopoDS_Shape&  shape,
                                                      ActAPI_PlotterEntry  plotter)
 //
 : asiAlgo_Recognizer ( shape, nullptr, progress, plotter ),
-  m_fMaxSize         ( Precision::Infinite() )
+  m_fMaxSize         ( Precision::Infinite() ),
+  m_fMaxVolume       ( Precision::Infinite() )
 {}
 
 //-----------------------------------------------------------------------------
@@ -64,7 +65,8 @@ asiAlgo_RecognizeCavities::asiAlgo_RecognizeCavities(const Handle(asiAlgo_AAG)& 
                                                      ActAPI_PlotterEntry        plotter)
 //
 : asiAlgo_Recognizer ( aag, progress, plotter ),
-  m_fMaxSize         ( Precision::Infinite() )
+  m_fMaxSize         ( Precision::Infinite() ),
+  m_fMaxVolume       ( Precision::Infinite() )
 {}
 
 //-----------------------------------------------------------------------------
@@ -79,6 +81,20 @@ void asiAlgo_RecognizeCavities::SetMaxSize(const double maxSize)
 double asiAlgo_RecognizeCavities::GetMaxSize() const
 {
   return m_fMaxSize;
+}
+
+//-----------------------------------------------------------------------------
+
+void asiAlgo_RecognizeCavities::SetMaxVolume(const double maxVolume)
+{
+  m_fMaxVolume = maxVolume;
+}
+
+//-----------------------------------------------------------------------------
+
+double asiAlgo_RecognizeCavities::GetMaxVolume() const
+{
+  return m_fMaxVolume;
 }
 
 //-----------------------------------------------------------------------------
@@ -137,6 +153,7 @@ bool asiAlgo_RecognizeCavities::Perform()
   Handle(asiAlgo_RecognizeCavitiesRule)
     rule = new asiAlgo_RecognizeCavitiesRule(sit,
                                              m_fMaxSize,
+                                             m_fMaxVolume,
                                              m_progress,
                                              m_plotter);
   //

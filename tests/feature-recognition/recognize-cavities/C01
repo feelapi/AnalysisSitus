@@ -1,0 +1,11 @@
+# A plain rectangular tube (300 x 50 x 25, wall 2) with one slot in a side wall.
+# The slot is cut through the wall and hence opens into the interior channel, so
+# with no limit imposed at all the two are recognized as a single feature: the
+# channel is glued to the slot.
+
+# Set working variables.
+set datafile  public/cad/tube-with-wall-slot.brep
+set maxSize   0
+set refFids   { 6 7 8 9 11 12 13 14 }
+
+__recognize-cavities

@@ -33,12 +33,13 @@
 
 // asiAlgo includes
 #include <asiAlgo_RecognitionRule.h>
+#include <asiAlgo_RecognizeCavities.h>
 
 //-----------------------------------------------------------------------------
 
 //! \ingroup ASI_AFR
 //!
-//! Recognition rule for cavities.
+//! Recognition rule for arbitrary cavities.
 class asiAlgo_RecognizeCavitiesRule : public asiAlgo_RecognitionRule
 {
   // OCCT RTTI
@@ -47,13 +48,19 @@ class asiAlgo_RecognizeCavitiesRule : public asiAlgo_RecognitionRule
 public:
 
   //! Ctor accepting the AAG iterator.
-  //! \param[in] it       the AAG iterator.
-  //! \param[in] maxSize  the max allowed feature size.
-  //! \param[in] progress the progress entry.
-  //! \param[in] plotter  the imperative plotter.
+  //! \param[in] it        the AAG iterator.
+  //! \param[in] maxSize   the max allowed feature size (the max extent of
+  //!                      the feature's AABB).
+  //! \param[in] maxVolume the max allowed feature volume (the volume of the
+  //!                      feature's OBB).
+  //! \param[in] progress  the progress entry.
+  //! \param[in] plotter   the imperative plotter.
+  //!
+  //! The limits are combined disjunctively.
   asiAlgo_EXPORT
     asiAlgo_RecognizeCavitiesRule(const Handle(asiAlgo_AAGIterator)& it,
                                   const double                       maxSize,
+                                  const double                       maxVolume,
                                   ActAPI_ProgressEntry               progress = nullptr,
                                   ActAPI_PlotterEntry                plotter  = nullptr);
 
@@ -99,15 +106,19 @@ protected:
     isNotEntireShape(const TopTools_IndexedMapOfShape& newFeatureFaces,
                      const asiAlgo_Feature&            newFeatureIndices);
 
-  //! Checks whether the passed feature candidate fits into the size criterion.
+  //! Checks whether the passed feature candidate fits into the size limits.
+  //! The limits are combined disjunctively.
   //! \return true/false.
   asiAlgo_EXPORT bool
     isSizeOk(const TopTools_IndexedMapOfShape& newFeatureFaces);
 
 protected:
 
-  //! Max allowed feature size.
+  //! Max allowed feature size (the max extent of its AABB).
   double m_fMaxSize;
+
+  //! Max allowed feature volume (the volume of its OBB).
+  double m_fMaxVolume;
 
   //! Data map to improve access to the outer wire.
   NCollection_DataMap<TopoDS_Face, TopoDS_Wire> m_mapFaceOuterWire;

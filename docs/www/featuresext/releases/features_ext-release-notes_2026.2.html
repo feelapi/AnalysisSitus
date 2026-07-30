@@ -67,6 +67,7 @@
       </div>
     </div>
   </td>
+  <td class="header-menu"><a href="http://89.108.95.112:3000/">Web demo</a></td>
   <td class="header-menu"><a href="http://analysissitus.org/forum/index.php">Forum</a></td>
   <td class="header-menu"><a href="../../contact_us.html">Contact us</a></td>
 </tr>
@@ -129,7 +130,7 @@
   <li class="no_bullet commit-msg-wip">[DXF] #1357: TEXT entities with osifont trigger exception that aborts recognition.
   <li class="no_bullet commit-msg-wip">[DXF] #1143: Dangling elements show up on DXF processing when exported to SVG and glTF.
   <li class="no_bullet commit-msg-wip">[SMRU] #1153: Folded sheet metal part with a small aligned flange is reported to be globally aligned while it is not.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1154: Profile with many cuts remains unrecognized.
+  <li class="no_bullet commit-msg-i">[SMRU] #1154: Profile with long cuts remains unrecognize.
   <li class="no_bullet commit-msg-wip">[SMRU] #1162: Different number of cutting contours is reported by SMRU and by a real manufacturer.
   <li class="no_bullet commit-msg-wip">[DXF] #1164: -explodeLayers mode of DXF processing should not skip a layer with bend lines.
   <li class="no_bullet commit-msg-wip">[SMRU] #1165: Bending simulator is incapable of finding a valid sequence for a part where such a sequence exists.
@@ -156,10 +157,91 @@
   <li class="no_bullet commit-msg">[DXF] #1453: DXF processing crashes with a double free on Docker (heap corruption from iterator invalidation in contour gap-fixing).
   <li class="no_bullet commit-msg-wip">[SMRU] #1454: Expose hole depth / blind-hole flag in hole detection output (relates to #1205).
   <li class="no_bullet commit-msg-i">[SMRU] #1455: New <code>-removeDirtyParts</code> mode strips junk sub-parts (dangling vertices, construction lines, empty topology) that inflate the assembly body count and stall welding-spot detection on garbage-laden STEP files.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1457: Sheet part misrecognized as Other due to non-sheet/sheet area ratio exceeding the magic weight=1.5.
-  <li class="no_bullet commit-msg-i">[SMRU] #1459: Geometric hash collisions &mdash; opposite-hand parts classified as identical (see <a href="#toc-details-smru-1459">below</a>).
-  <li class="no_bullet commit-msg-wip">[SMRU] #1474: Extruded profile part remains unrecognized.
+  <li class="no_bullet commit-msg-wip">[SMRU] #1457: Sheet part misrecognized as OTHER due to non-sheet/sheet area ratio exceeding the magic weight=1.5.
+  <li class="no_bullet commit-msg-i">[SMRU] #1459: Geometric hash collisions: opposite-hand parts classified as identical.
+  <li class="no_bullet commit-msg-i">[SMRU] #1474: Extruded profile part remains unrecognized: elect the profile axis by an area-weighted vote.
+  <li class="no_bullet commit-msg">[SMRU] #1476: Rectangular tube with cutouts on its corner radii is recognized as a profile instead of a tube.
+  <li class="no_bullet commit-msg-i">[SMRU] #639: Prefer the PROFILE type for a folded sheet metal exposing the extrusion signature.
+  <li class="no_bullet commit-msg-started">[SMRU] Reject non-manifold bodies upfront with the new 3109 diagnostics.
+  <li class="no_bullet commit-msg-wip">[SMRU] #1478: Conical through-holes are not recognized when an AP203 export delivers every periodic face split in halves.
+  <li class="no_bullet commit-msg">[SMRU] #113: Profile recognition failed for a tiny folded part.
 </ul>
+
+<h2 id="toc-details-smru-recognition-preference">Recognition of L/U-profiles</h2>
+
+<blockquote class="quote">"It is better for a borderline sheet metal to be recognized as a valid profile than for a valid profile to be flagged as a defective sheet metal." Euclid, Elements of Sheet Metal Recognition and Unfolding (lost monograph)</blockquote>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#639</td>
+  <td class="code-cell commercial">#113</td>
+</tr>
+</table>
+
+<p>
+  An extruded L-beam or U-beam may be seen as a folded sheet metal part or a profile depending on the manufacturing context. Unfortunately, this is not a purely geometric question, and we have had long discussions on what to do with such parts. Historically, we allowed them to act as sheet metals with the extra <span class="code-inline">profile</span> section to report extrusion direction, slice dimensions and other properties for the caller application to decide whether to interpret such extruded geometry as a profile (usually extruded aluminum) instead of a bent part (usually done on a swivel machine). Until now the <span class="code-inline">PROFILE</span> type could only override the <span class="code-inline">UNRECOGNIZED</span> verdict. Once a body had landed on any basic type, the profile data was attached as complementary information and nothing else.
+</p>
+
+<div align="center"><a href="../../imgs/ext/u-channel.png"><img src="../../imgs/ext/u-channel.png" width="60%"/></a></div>
+
+<p>
+  The new heuristic checks if a part has abnormal bends sharing a single common axis. If so, the body becomes a profile suspect. The recognizer is then no longer told that the body is sheet metal, so it may take its relaxed path, and if it does recognize a profile, the <span class="code-inline">PROFILE</span> type is reported. The new rules leave U-channels as folded sheet metals only if their bends are designed accurately and are not regarded as "abnormal." Otherwise, such parts are requalified as profiles.
+</p>
+
+<div align="center"><a href="../../imgs/ext/u-channel-res.png"><img src="../../imgs/ext/u-channel-res.png" width="60%"/></a></div>
+
+<p>
+  The same reasoning covers both shapes: the single abnormal bend of an L-beam and the pair of an U-channel are alike the corners of an extruded section rather than the bends of a folded part.
+</p>
+
+<div align="center"><a href="../../imgs/ext/LU-profile-res.png"><img src="../../imgs/ext/LU-profile-res.png" width="60%"/></a></div>
+
+<h2 id="toc-details-smru-axis-vote">Electing the profile axis by an area-weighted vote</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1474</td>
+  <td class="code-cell commercial">#1476</td>
+</tr>
+</table>
+
+<p>
+  The profile axis used to be derived from a single all-or-nothing test: the normals of the thickness faces had to span one common plane. That test anchors on the very first normal it meets and vetoes the whole body as soon as a single normal escapes the spanned plane. Such bodies now get a second attempt: the new heuristic lets the faces vote for the axis, weighted by their areas. In a real profile the walls outweigh the accidental mates by orders of magnitude, so the outliers get discarded instead of vetoing the body.
+</p>
+
+<div align="center"><a href="../../imgs/ext/profile-area-vote-res.png"><img src="../../imgs/ext/profile-area-vote-res.png" width="60%"/></a></div>
+
+<p>
+  The image above illustrates a typical failure mode of the old profile recognition. On the left image, the profile is not recognized due to the presence of a little notch near the left end of a profile. This notch contributed small candidate thickness value that could not then be used as the overall material thickness for the profile. As a result, the algorithm failed. In SMRU ver.2026.2 there is now the second attempt that takes candidate axes from the largest faces of the model.
+</p>
+
+<h2 id="toc-details-smru-cavity-criterion">Profiles with long cutouts</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1154</td>
+</tr>
+</table>
+
+<p>
+  Profile recognition starts by defeaturing the isolated cavities of a body: the holes and the cutouts are suppressed, and what remains is sliced across the axis to check that the cross-section is the same everywhere. A cavity was admitted for suppression only if it was small enough, and its size was measured as the max dimension of its bounding box against a half of the body's diagonal. This heuristic rejected long cutouts for no good reason.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1154.png"><img src="../../imgs/ext/1154.png" width="60%"/></a></div>
+
+<p>
+  In the updated open core of Analysis Situs ver.2026.2 we now have a better control over the feature size of arbitrary cavities (cutouts) based on the volume of their oriented bounding boxes (OBB). The new defeaturing criterion has been made explicit in the class <span class="code-inline">asiAlgo_RecognizeCavities</span> and employed in the profile recognition algorithm.
+</p>
+
+<h2 id="toc-details-smru-nonmanifold">Non-manifold bodies are rejected</h2>
+
+<p>
+  A body whose edge is shared by more than two faces is not a valid solid: its interior is ambiguous. Everything SMRU derives from "which side is material" (wall thicknesses, sheet sides, cross-sections) is ill-defined for such a shape, so there is nothing to recognize in it and no verdict about it can be trusted.
+</p>
+
+<p>
+  Such bodies are now detected before any recognition starts, and rejected with a new diagnostics code <span class="code-inline">3109</span>.
+</p>
 
 <h2 id="toc-details-smru-1459">Geometry hash tells opposite-hand parts apart</h2>
 
@@ -373,7 +455,8 @@
   <li class="no_bullet commit-msg-wip">[CNC] [<a href="https://gitlab.com/ssv/AnalysisSitus_extensions/-/milestones/96#tab-issues">Milestone</a>] Reimplement the negative volume decomposition for turned and milled parts. The horizontal-tessellator-based design has accumulated a large cluster of issues of the same character &mdash; gapped and overlapping cells, topologically invalid geometry, ordering problems, excessive point counts, poor performance and platform-dependent results &mdash; and point fixes have not converged. The replacement should be watertight by construction (union of the cells and the part equals the stock solid), should validate its own output and fail loudly instead of silently emitting an incomplete decomposition, should be deterministic across platforms, and should work on the exact analytic profile rather than a tessellated approximation.
   <li class="no_bullet commit-msg">[CNC] #1471: Large turned part misclassified as milled: max turning diameter hardcoded to 500 mm.
   <li class="no_bullet commit-msg-wip">[CNC] #1472: Gaps in negative-volume decomposition for a large turned part.
-  <li class="no_bullet commit-msg-wip">[CNC] #1461: Recognize internal pockets via a finite tool-reach accessibility mode.
+  <li class="no_bullet commit-msg-wip">[CNC] #1475: Invalid drilled hole recognized on a large concave region (152 mm "bore", bottom deeper than the hole itself).
+  <li class="no_bullet commit-msg-i">[CNC] #1461: Recognize internal pockets via a finite tool-reach accessibility mode (see <a href="#toc-details-cnc-1461">below</a>).
   <li class="no_bullet commit-msg-wip">[CNC] #1398: Missing negative cell for a groove in a lathed+milled part of a valve.
   <li class="no_bullet commit-msg-wip">[CNC] #1397: Helical groove is not recognized on lathed+milled part.
   <li class="no_bullet commit-msg-wip">[CNC] #1044: Weird error on running `cnc-perform` from console.
@@ -424,6 +507,103 @@
   <li class="no_bullet commit-msg-wip">[CNC] #1424: Blends misclassified on customer part (production regression).
   <li class="no_bullet commit-msg-wip">[CNC] #1426: Topologically invalid negative cells on Barrel_Body lathed part.
 </ul>
+
+<h2 id="toc-details-cnc-1461">Finite tool reach</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1461</td>
+</tr>
+</table>
+
+<p>
+  Every milling axis candidate is verified by casting a ray from the face along the axis: if it hits any obstacle, the axis is rejected, and a face is left without that axis. This test is global, so an obstacle a millimetre away from the feature and a very distant one would count the same. As a result, the algorithm discards pockets that sit under an overhang or are anyhow occluded. The following figure shows a potentially problematic configuration: a pocket in the lower arm of a C-shaped part, overhung by the upper arm. The ray from the pocket floor hits the underside of the upper arm, and the pocket is rejected.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-criterion.svg"><img src="../../imgs/ext/1461-reach-criterion.svg" width="42%"/></a></div>
+
+<p>
+  The new <span class="code-inline">-reach</span> mode gives the occlusion test a length scale. Instead of checking the full clearance between the probe point $O$ on a face and an obstacle, we now check only the specified $R$ (reach) distance. This distance is the safety gap that you consider to be enough for tooling.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-topofcut.svg"><img src="../../imgs/ext/1461-reach-topofcut.svg" width="55%"/></a></div>
+
+<p>
+  The reach is measured from the top of the cut $t$, i.e. from where the material being removed ends and the tool starts sticking out of it. A side-milling axis runs along its face, so the face <i>is</i> the cut and $t$ is its far end. An end-milling axis is orthogonal to its face and simply lands on it, so $t = 0$ and the reach is then the usable length of the tool measured from its tip.
+</p>
+
+<p>
+  It should be noted that a straight tool is not merely its cutter: the shank, the holder and the spindle above it make the swept volume effectively semi-infinite, so for such a tool global invisibility does imply that the feature cannot be cut. What the <span class="code-inline">-reach</span> mode relaxes is therefore the <i>recognition</i> filter, not the manufacturability verdict. As a result, the new mode is more relaxed with respect the DfM checks as it deliberately exchanges the global occlusion test with a local reach analysis.
+</p>
+
+<p class="note">
+  Enable the reach when the goal is <i>feature labelling</i>, i.e., describing the part for quoting, process planning, feature-based search or putting annotations in a technical drawing. In these use cases, an unrecognized feature is usually considered problematic. If the goal is a <i>manufacturability check</i>, then the default mode is the conservative one, and it is the one that treats an occluded feature as a problem to report rather than as a feature to describe.
+</p>
+
+<p>
+  Some examples follow:
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-2.png"><img src="../../imgs/ext/1461-reach-2.png" width="90%"/></a></div>
+
+<p>
+  On the prismatic part above, the highlighted corner pocket is left grey because the ray from its floor meets the wall of the surrounding cavity. With the refined occlusion test, we let this pocket be reported as a feature.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-3.png"><img src="../../imgs/ext/1461-reach-3.png" width="90%"/></a></div>
+
+<p>
+  And on a turned-and-milled part, where the annular shoulder around the milled flats is occluded by the collar beside it.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-4.png"><img src="../../imgs/ext/1461-reach-4.png" width="90%"/></a></div>
+
+<p>
+  And on a V-block, where each wall is occluded by the opposite face, we may want to allow for end-face milling, even if it is not strictly possible.
+</p>
+
+<div align="center"><a href="../../imgs/ext/1461-reach.png"><img src="../../imgs/ext/1461-reach.png" width="90%"/></a></div>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-5.png"><img src="../../imgs/ext/1461-reach-5.png" width="90%"/></a></div>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-6.png"><img src="../../imgs/ext/1461-reach-6.png" width="90%"/></a></div>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-7.png"><img src="../../imgs/ext/1461-reach-7.png" width="90%"/></a></div>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-8.png"><img src="../../imgs/ext/1461-reach-8.png" width="90%"/></a></div>
+
+<div align="center"><a href="../../imgs/ext/1461-reach-9.png"><img src="../../imgs/ext/1461-reach-9.png" width="90%"/></a></div>
+
+<p>
+  The mode is off by default, so existing workflows are unaffected. It should also be noted that the "reach" mode is not panacea from unrecognized faces. It only unlocks distant occlusions but other local DFM predicates (as explained in [<a href="../../references.html#slyadnev-dfm-2022">Slyadnev and Voevodin 2022</a>]) still hold.
+</p>
+
+<table align="center" style="border: 1px solid rgb(220, 220, 220);" cellpadding="5" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" class="table-content-header" width="40%">
+      Distribution
+    </td>
+    <td class="table-content-header">
+      Activation
+    </td>
+  </tr>
+  <tr>
+    <td align="center" class="table-content-block" width="40%">
+      CLI/Executable
+    </td>
+    <td class="table-content-block code">
+      -reach &lt;mm&gt;
+    </td>
+  </tr>
+  <tr>
+    <td align="center" class="table-content-block" width="40%">
+      C++/C#
+    </td>
+    <td class="table-content-block code">
+      InspectFile::SetReach(10.)
+    </td>
+  </tr>
+</table>
 
 <h1 id="toc-changelog-common">Common</h1>
 

@@ -33,7 +33,6 @@
 
 // asiUI includes
 #include <asiUI_Common.h>
-#include <asiUI_CommonFacilities.h>
 #include <asiUI_DialogSTEP.h>
 
 // asiEngine includes
@@ -46,9 +45,13 @@
 // OCCT includes
 #include <BRep_Builder.hxx>
 
+// Tcl includes
+#include <tcl.h>
+
 // Qt include
 #pragma warning(push, 0)
 #include <QGroupBox>
+#include <QHBoxLayout>
 #pragma warning(pop)
 
 //-----------------------------------------------------------------------------
@@ -74,6 +77,15 @@ asiUI_ControlsPart::asiUI_ControlsPart(const Handle(asiEngine_Model)& model,
   m_widgets.Load.pBRep       = new QPushButton("BREP");
   m_widgets.Load.pBRepAppend = new QPushButton("BREP (+)");
   m_widgets.Load.pIGES       = new QPushButton("IGES");
+  m_widgets.Load.pDXF        = new QPushButton("DXF");
+  //
+  // See t_load::pDXFHost: the wrapper is what carries the tooltip while the
+  // button itself is disabled.
+  m_widgets.Load.pDXFHost = new QWidget;
+  //
+  QHBoxLayout* pDxfLay = new QHBoxLayout(m_widgets.Load.pDXFHost);
+  pDxfLay->setMargin(0);
+  pDxfLay->addWidget(m_widgets.Load.pDXF);
   //
   m_widgets.Save.pSTEP       = new QPushButton("STEP");
   m_widgets.Save.pBRep       = new QPushButton("BREP");
@@ -91,6 +103,7 @@ asiUI_ControlsPart::asiUI_ControlsPart(const Handle(asiEngine_Model)& model,
   pLoadLay->addWidget(m_widgets.Load.pBRep);
   pLoadLay->addWidget(m_widgets.Load.pBRepAppend);
   pLoadLay->addWidget(m_widgets.Load.pIGES);
+  pLoadLay->addWidget(m_widgets.Load.pDXFHost);
 
   // Group box for saving CAD files.
   QGroupBox*   pSaveGroup = new QGroupBox("Save to");
@@ -127,6 +140,12 @@ asiUI_ControlsPart::asiUI_ControlsPart(const Handle(asiEngine_Model)& model,
   connect( m_widgets.Load.pBRep,       SIGNAL( clicked() ), SLOT( onLoadFromBRep       () ) );
   connect( m_widgets.Load.pBRepAppend, SIGNAL( clicked() ), SLOT( onLoadFromBRepAppend () ) );
   connect( m_widgets.Load.pIGES,       SIGNAL( clicked() ), SLOT( onLoadFromIGES       () ) );
+  connect( m_widgets.Load.pDXF,        SIGNAL( clicked() ), SLOT( onLoadFromDXF        () ) );
+  //
+  // The DXF reader comes from a plugin which may or may not be there. Nothing
+  // can be said about it yet: the interpreter is created after the dock widgets
+  // are, so the verdict is deferred to the first show.
+  m_widgets.Load.pDXF->setEnabled(false);
   //
   connect( m_widgets.Save.pSTEP,       SIGNAL( clicked() ), SLOT( onSaveToSTEP () ) );
   connect( m_widgets.Save.pBRep,       SIGNAL( clicked() ), SLOT( onSaveToBRep () ) );
@@ -135,6 +154,130 @@ asiUI_ControlsPart::asiUI_ControlsPart(const Handle(asiEngine_Model)& model,
   connect( m_widgets.Select.pEdges,    SIGNAL( clicked() ), SLOT( onSelectEdges    () ) );
   connect( m_widgets.Select.pVertices, SIGNAL( clicked() ), SLOT( onSelectVertices () ) );
   connect( m_widgets.Select.pNone,     SIGNAL( clicked() ), SLOT( onSelectNone     () ) );
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_ControlsPart::SetInterp(const Handle(asiTcl_Interp)& interp)
+{
+  m_interp = interp;
+
+  // The panel may already be on screen by now, in which case the DXF button
+  // is still showing the verdict reached without an interpreter.
+  this->updateDxfAvailability();
+}
+
+//-----------------------------------------------------------------------------
+
+const Handle(asiTcl_Interp)& asiUI_ControlsPart::interp() const
+{
+  return m_interp;
+}
+
+//-----------------------------------------------------------------------------
+
+bool asiUI_ControlsPart::hasCommand(const char* cmd) const
+{
+  if ( this->interp().IsNull() )
+    return false;
+
+  // The interpreter is asked in its own language: 'info commands' yields the
+  // name back if it is registered, and an empty string if it is not. Going
+  // through asiTcl_Interp::GetAvailableCommands() would mean building and
+  // scanning the whole command list for a single lookup.
+  TCollection_AsciiString query("info commands ");
+  query += cmd;
+  //
+  if ( this->interp()->Eval(query) != TCL_OK )
+    return false;
+
+  const char* pRes = Tcl_GetStringResult( this->interp()->GetTclInterp() );
+
+  return pRes && *pRes;
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_ControlsPart::updateDxfAvailability()
+{
+  const bool isAvailable = this->hasCommand( DxfReadUiCommand() ) ||
+                           this->hasCommand( DxfReadCommand() );
+
+  const QString tip = isAvailable ? "Load the part from a DXF file"
+                                  : "Available only in Extensions";
+
+  m_widgets.Load.pDXF->setEnabled(isAvailable);
+  //
+  m_widgets.Load.pDXF->setToolTip(tip);
+  m_widgets.Load.pDXFHost->setToolTip(tip);
+}
+
+//-----------------------------------------------------------------------------
+
+void asiUI_ControlsPart::showEvent(QShowEvent* evt)
+{
+  QScrollArea::showEvent(evt);
+
+  this->updateDxfAvailability();
+}
+
+//-----------------------------------------------------------------------------
+
+//! On DXF loading.
+void asiUI_ControlsPart::onLoadFromDXF()
+{
+  // Where the other loaders in this panel go through asiEngine_Part directly,
+  // this one goes through the interpreter: the DXF reader is not part of the
+  // open core, and a command name is the only thing that can be depended upon
+  // here. The command itself actualizes the viewer and the object browser, so
+  // there is nothing to emit afterwards.
+  if ( this->hasCommand( DxfReadUiCommand() ) )
+  {
+    // The plugin owns the whole interaction, file selection included.
+    this->interp()->Eval( TCollection_AsciiString( DxfReadUiCommand() ) );
+    return;
+  }
+
+  if ( !this->hasCommand( DxfReadCommand() ) )
+  {
+    m_notifier.SendLogMessage( LogErr(Normal) << "The '%1' command is not available in this build."
+                                              << DxfReadCommand() );
+    return;
+  }
+
+  QString filename = asiUI_Common::selectFile("DXF (*.dxf)",
+                                              "Select DXF file",
+                                              "Save DXF file",
+                                               asiUI_Common::OpenSaveAction_Open);
+  //
+  if ( filename.isEmpty() )
+    return;
+
+  m_notifier.SetMessageKey("Load DXF");
+
+  // Braces suppress substitution altogether, so a path containing spaces,
+  // brackets or a dollar sign reaches the command as a single, literal
+  // argument. Backslashes become forward slashes first, since a Windows path
+  // is otherwise a minefield of escapes.
+  QString normalized = filename;
+  normalized.replace('\\', '/');
+  //
+  TCollection_AsciiString cmd( DxfReadCommand() );
+  cmd += " -filename {";
+  cmd += QStr2AsciiStr(normalized);
+  cmd += "}";
+
+  if ( this->interp()->Eval(cmd) != TCL_OK )
+  {
+    // The command reports its own diagnostics through the same notifier, so
+    // there is nothing to add here beyond the failure itself.
+    m_notifier.SetProgressStatus(Progress_Failed);
+    return;
+  }
+
+  m_notifier.SendLogMessage( LogNotice(Normal) << "Part loaded from DXF file '%1'."
+                                               << QStr2AsciiStr(filename) );
+  m_notifier.SetProgressStatus(Progress_Succeeded);
 }
 
 //-----------------------------------------------------------------------------

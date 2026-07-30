@@ -59,8 +59,17 @@
 #include <asiUI_DialogBreakDownAssembly.h>
 #include <asiUI_DialogDump.h>
 #include <asiUI_DialogXdeSummary.h>
+#include <asiUI_AsmExplorer.h>
 #include <asiUI_SearchLine.h>
+#include <asiUI_ViewerAsm.h>
 #include <asiUI_XdeBrowser.h>
+
+// asiVisuAsm includes
+#include <asiVisuAsm_Scene.h>
+
+// OCCT includes
+#include <Aspect_DisplayConnection.hxx>
+#include <OpenGl_GraphicDriver.hxx>
 
 // DF Browser includes
 #include <DFBrowser.hxx>
@@ -404,7 +413,11 @@ int ASMXDE_Browse(const Handle(asiTcl_Interp)& interp,
   // Open UI dialog.
   QWidget* pDlg = new QDialog(cmdAsm::cf->MainWindow);
   //
-  pDlg->setWindowTitle( title.empty() ? "XDE Browser" : title.c_str() );
+  // Several documents can be browsed at once, so the default title says which
+  // one this window belongs to.
+  const std::string defaultTitle = "XDE Browser [" + name + "]";
+  //
+  pDlg->setWindowTitle( title.empty() ? defaultTitle.c_str() : title.c_str() );
   //
   QVBoxLayout* pDlgLayout = new QVBoxLayout;
   pDlgLayout->setAlignment(Qt::AlignTop);
@@ -418,6 +431,159 @@ int ASMXDE_Browse(const Handle(asiTcl_Interp)& interp,
 
   TIMER_FINISH
   TIMER_COUT_RESULT_NOTIFIER(interp->GetProgress(), "asm-xde-browse")
+
+  return TCL_OK;
+}
+
+//-----------------------------------------------------------------------------
+
+int ASMXDE_View(const Handle(asiTcl_Interp)& interp,
+                int                          argc,
+                const char**                 argv)
+{
+  if ( cmdAsm::cf.IsNull() )
+    return TCL_OK; // Contract check: this function is UI-mode only.
+
+  // Get model name.
+  std::string name;
+  //
+  if ( !interp->GetKeyValue(argc, argv, "model", name) )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Model name is not specified.");
+    return TCL_ERROR;
+  }
+
+  // Get the XDE document.
+  Handle(asiTcl_Variable) var = interp->GetVar(name);
+  //
+  if ( var.IsNull() || !var->IsKind( STANDARD_TYPE(cmdAsm_XdeModel) ) )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "There is no XDE model named '%1'."
+                                                        << name);
+    return TCL_ERROR;
+  }
+  //
+  Handle(cmdAsm_XdeModel) xdeModel = Handle(cmdAsm_XdeModel)::DownCast(var);
+
+  // Get optional title.
+  std::string title;
+  //
+  interp->GetKeyValue(argc, argv, "title", title);
+
+  TIMER_NEW
+  TIMER_GO
+
+  // Prepare the assembly explorer: scene tree plus AIS-based 3D view.
+  //
+  // It is shown as a top-level window rather than wrapped into a QDialog: it
+  // is a QMainWindow, and only a top-level QMainWindow can host dock widgets
+  // and toolbars that the user is able to float and rearrange. Being a plain
+  // window also brings back the minimize and maximize buttons that a dialog
+  // does not carry. The main window is passed as the parent so that the
+  // explorer is owned by it and closes with it; the Qt::Window flag is what
+  // keeps it a separate window despite having a parent, and it has to be set
+  // before show(), because changing window flags re-creates the window.
+  asiUI_AsmExplorer*
+    pExplorer = new asiUI_AsmExplorer( xdeModel->GetDocument(),
+                                       cmdAsm::cf,
+                                       cmdAsm::cf->MainWindow );
+  //
+  pExplorer->setWindowFlag(Qt::Window);
+  pExplorer->setAttribute(Qt::WA_DeleteOnClose);
+  // Several documents can be explored at once, so the default title says which
+  // one this window belongs to.
+  const std::string defaultTitle = "Assembly Explorer [" + name + "]";
+  //
+  pExplorer->setWindowTitle( title.empty() ? defaultTitle.c_str() : title.c_str() );
+  pExplorer->resize(1150, 700);
+  //
+  pExplorer->show();
+
+  TIMER_FINISH
+  TIMER_COUT_RESULT_NOTIFIER(interp->GetProgress(), "asm-xde-view")
+
+  return TCL_OK;
+}
+
+//-----------------------------------------------------------------------------
+
+int ASMXDE_ViewStats(const Handle(asiTcl_Interp)& interp,
+                     int                          argc,
+                     const char**                 argv)
+{
+  // Get model name.
+  std::string name;
+  //
+  if ( !interp->GetKeyValue(argc, argv, "model", name) )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Model name is not specified.");
+    return TCL_ERROR;
+  }
+
+  // Get the XDE document.
+  Handle(asiTcl_Variable) var = interp->GetVar(name);
+  //
+  if ( var.IsNull() || !var->IsKind( STANDARD_TYPE(cmdAsm_XdeModel) ) )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "There is no XDE model named '%1'."
+                                                        << name);
+    return TCL_ERROR;
+  }
+  //
+  Handle(cmdAsm_XdeModel) xdeModel = Handle(cmdAsm_XdeModel)::DownCast(var);
+
+  TIMER_NEW
+  TIMER_GO
+
+  // Build the scene in an offscreen context: no window is created, so this
+  // works in batch mode.
+  Handle(asiVisuAsm_Scene) scene;
+  //
+  try
+  {
+    OCC_CATCH_SIGNALS
+
+    Handle(Aspect_DisplayConnection) displayConn = new Aspect_DisplayConnection();
+    Handle(OpenGl_GraphicDriver)     driver      = new OpenGl_GraphicDriver(displayConn, false);
+    //
+    Handle(V3d_Viewer) viewer = new V3d_Viewer(driver);
+    viewer->SetDefaultLights();
+    viewer->SetLightOn();
+
+    Handle(AIS_InteractiveContext) ctx = new AIS_InteractiveContext(viewer);
+
+    scene = new asiVisuAsm_Scene( xdeModel->GetDocument(), ctx, interp->GetProgress() );
+    //
+    if ( !scene->Build(false) )
+    {
+      interp->GetProgress().SendLogMessage(LogErr(Normal) << "Failed to build the assembly scene.");
+      return TCL_ERROR;
+    }
+  }
+  catch ( ... )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Exception while building the assembly scene.");
+    return TCL_ERROR;
+  }
+
+  const int numInstances  = scene->GetNumInstances();
+  const int numPrototypes = scene->GetNumPrototypes();
+
+  interp->GetProgress().SendLogMessage( LogInfo(Normal) << "Occurrences: %1." << numInstances );
+  interp->GetProgress().SendLogMessage( LogInfo(Normal) << "Prototypes: %1."  << numPrototypes );
+  //
+  if ( numPrototypes )
+    interp->GetProgress().SendLogMessage( LogInfo(Normal) << "Instancing ratio: %1."
+                                                          << double(numInstances)/numPrototypes );
+
+  // Expose the counters to the script.
+  *interp << numInstances << " " << numPrototypes;
+
+  // Release the scene before the viewer goes out of scope.
+  scene->Clear(false);
+
+  TIMER_FINISH
+  TIMER_COUT_RESULT_NOTIFIER(interp->GetProgress(), "asm-xde-view-stats")
 
   return TCL_OK;
 }
@@ -2186,6 +2352,33 @@ void cmdAsm::Commands_XDE(const Handle(asiTcl_Interp)&      interp,
     "\t in its window.",
     //
     __FILE__, group, ASMXDE_Browse);
+
+  //-------------------------------------------------------------------------//
+  interp->AddCommand("asm-xde-view",
+    //
+    "asm-xde-view -model <M> [-title <title>]\n"
+    "\t Opens the assembly explorer for the XDE document named <M>: the scene\n"
+    "\t tree on the left, an AIS-based 3D view on the right, with their\n"
+    "\t selections synchronized. Unlike the VTK part viewer, the 3D view renders\n"
+    "\t the assembly with instancing: the geometry of every prototype is\n"
+    "\t tessellated once, and each occurrence is a lightweight reference to it.\n"
+    "\t In the 3D view: left button rotates, middle button pans, wheel zooms,\n"
+    "\t left click selects an occurrence (Shift for multiple selection).\n"
+    "\t Space toggles the visibility of the current selection, from either pane.",
+    //
+    __FILE__, group, ASMXDE_View);
+
+  //-------------------------------------------------------------------------//
+  interp->AddCommand("asm-xde-view-stats",
+    //
+    "asm-xde-view-stats -model <M>\n"
+    "\t Builds the AIS assembly scene for the XDE document named <M> in an\n"
+    "\t offscreen context and reports how many occurrences it contains versus\n"
+    "\t how many prototypes were actually tessellated. Works in batch mode,\n"
+    "\t so it can be used as a smoke test for the assembly visualization.\n"
+    "\t Returns '<numOccurrences> <numPrototypes>'.",
+    //
+    __FILE__, group, ASMXDE_ViewStats);
 
   //-------------------------------------------------------------------------//
   interp->AddCommand("asm-xde-xcompounds",

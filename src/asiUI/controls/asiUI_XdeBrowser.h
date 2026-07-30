@@ -39,6 +39,7 @@
 
 // Qt includes
 #pragma warning(push, 0)
+#include <QSet>
 #include <QTreeWidget>
 #pragma warning(pop)
 
@@ -82,6 +83,21 @@ public:
   //! \return selected assembly item ID.
   asiAsm::xde::AssemblyItemId GetSelectedAssemblyItemId() const;
 
+  //! Returns all selected items. Unlike GetSelectedAssemblyItemId(), this one
+  //! copes with a multiple selection.
+  //! \param[out] items selected assembly item IDs.
+  void GetSelectedAssemblyItemIds(asiAsm::xde::AssemblyItemIds& items) const;
+
+  //! Selects the rows corresponding to the passed assembly items, dropping
+  //! whatever was selected before. Ancestors of the matched rows are expanded
+  //! so that the selection is visible.
+  //!
+  //! No selection signal is emitted: the caller is the one who asked for this
+  //! selection, so echoing it back would only invite a feedback loop.
+  //!
+  //! \param[in] items assembly items to select.
+  void SetSelectedAssemblyItemIds(const asiAsm::xde::AssemblyItemIds& items);
+
   //! \return ID of the selected node in the graph.
   int GetSelectedNodeId() const;
 
@@ -91,6 +107,15 @@ public:
   //! first match.
   //! \param[in] persistentId persistent ID to match (e.g., "0:1:1:7").
   void HighlightByPersistentId(const QString& persistentId);
+
+  //! Greys out the rows corresponding to the passed (hidden) occurrences, and
+  //! restores the normal appearance of all the others.
+  //!
+  //! A row with children is greyed out when *all* of its children are, so a
+  //! subassembly reads as hidden exactly when nothing under it is displayed.
+  //!
+  //! \param[in] hiddenItems occurrences which are currently not displayed.
+  void SetHiddenItems(const asiAsm::xde::AssemblyItemIds& hiddenItems);
 
 protected:
 
@@ -107,10 +132,28 @@ protected:
   asiAsm::xde::AssemblyItemId
     assemblyItemIdForItem(const QTreeWidgetItem* item) const;
 
+  //! Checks whether the current selection contains at least one part whose
+  //! B-Rep is a compound, i.e. whether "Expand compounds" would do anything.
+  //! \return true if there is something to expand.
+  bool hasCompoundsToExpand() const;
+
+  //! Recursively applies the "hidden" appearance to the given row and its
+  //! descendants.
+  //! \param[in] item   row to process.
+  //! \param[in] hidden string IDs of the hidden occurrences.
+  //! \return true if the row ended up greyed out.
+  bool applyHiddenState(QTreeWidgetItem*     item,
+                        const QSet<QString>& hidden);
+
 //-----------------------------------------------------------------------------
 signals:
 
   void nodeSelected();
+
+  //! Emitted after the product structure of the document has been modified,
+  //! e.g. by expanding compounds. Any 3D scene built over this document is
+  //! stale at this point and has to be rebuilt.
+  void structureChanged();
 
 //-----------------------------------------------------------------------------
 protected slots:
@@ -136,6 +179,9 @@ protected slots:
 
   //! Shows subassembly in the assembly view.
   void onShowSubassembly();
+
+  //! Turns the compound parts of the current selection into subassemblies.
+  void onExpandCompounds();
 
   //! Sets active part.
   void onSetActivePart();

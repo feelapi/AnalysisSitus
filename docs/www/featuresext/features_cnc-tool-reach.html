@@ -1,0 +1,276 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+ <head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>Analysis Situs: Finite Tool Reach</title>
+  <link rel="shortcut icon" type="image/png" href="../imgs/favicon.png"/>
+  <link rel="stylesheet" type="text/css" href="../css/situ-main-style.css">
+
+  <!-- [begin] Global site tag (gtag.js) - Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-112292727-2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'UA-112292727-2');
+  </script>
+  <!-- [end] Google Analytics -->
+
+  <!--
+    Quick navigation script. Use a div with "toc-panel" class having a
+    nested div with "toc" id to place the navigation panel.
+  -->
+  <script src="../js/toc.js"></script>
+
+  <!-- [begin] Search -->
+  <link rel="stylesheet" type="text/css" href="../css/search.css">
+  <script src="../js/search.js"></script>
+  <!-- [end] Search -->
+
+  <!-- [begin] Pseudocode -->
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS_CHTML"
+          integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw="
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="text/x-mathjax-config">
+    MathJax.Hub.Config({
+        tex2jax: {
+            inlineMath: [['$','$'], ['\\(','\\)']],
+            displayMath: [['$$','$$'], ['\\[','\\]']],
+            processEscapes: true,
+            processEnvironments: true,
+        }
+    });
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pseudocode@latest/build/pseudocode.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/pseudocode@latest/build/pseudocode.min.js"></script>
+  <!-- [end] Pseudocode -->
+
+</head>
+<body>
+
+<a name="top"></a> <!-- anchor for 'back to top' link -->
+<table width="100%"><tr><td>
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%">
+<tr>
+  <td align="left" class="header">
+    <span class="header-logo"><a href="../index.html" class="header-href">Analysis&nbsp;Situs</a></span>
+    &nbsp;
+    ./<a class="header-href" href="../featuresext.html">extensions</a>/Face-Level Milling Analysis
+  </td>
+</tr>
+</table>
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%">
+<tr>
+  <td class="header-menu"><a href="../get_started.html">Get started</a></td>
+  <td class="header-menu">
+    <div class="dropdown">
+      <button class="dropbtn">Features &rarr;</button>
+      <div class="dropdown-content">
+        <a href="../features.html">Open source</a>
+        <a href="../featuresext.html">Commercial</a>
+      </div>
+    </div>
+  </td>
+  <td class="header-menu"><a href="http://89.108.95.112:3000/">Web demo</a></td>
+  <td class="header-menu"><a href="http://analysissitus.org/forum/index.php">Forum</a></td>
+  <td class="header-menu"><a href="../contact_us.html">Contact us</a></td>
+  <td class="header-menu" style="width: 280px; padding-right: 10px; text-align: right;">
+    <div class="search-container">
+      <input type="text" id="search-input" placeholder="Search..." autocomplete="off" />
+      <span class="search-icon"></span>
+      <div id="search-results"></div>
+    </div>
+  </td>
+</tr>
+</table>
+</td></tr></table>
+
+<div class="content-body">
+<!-- [BEGIN] contents -->
+
+<h1 id="toc-reach">Finite Tool Reach</h1>
+
+<div class="toc-panel"><div id="toc"></div></div>
+
+<h2 id="toc-reach-overview">Overview</h2>
+
+<p>
+  Every candidate <a href="features_cnc-face-analysis.html">milling axis</a> is subjected to an accessibility test: a ray is cast from a probe point on the face along the candidate axis, and if it meets anything at all, the axis is rejected. A face left without a single surviving axis drops out of the recognition and is reported among the unrecognized ones.
+</p>
+
+<p>
+  That test is <i>global</i>: an obstacle a millimetre above the feature and one two hundred millimetres above it count alike. It therefore discards pockets that sit under an overhang, inside a C-throat, or behind a flange rim &mdash; geometry the recognizer is perfectly able to describe. The <b>tool reach</b> mode, introduced in ver.&nbsp;2026.2, gives the test a length scale.
+</p>
+
+<div align="center"><a href="../imgs/ext/1461-reach.png"><img src="../imgs/ext/1461-reach.png" width="90%"/></a></div>
+
+<p>
+  On the left the rim cutouts and the lower boss fail the visibility test and stay unrecognized (white). On the right the same part is processed with a finite tool reach, with the milling-axis dump drawn over the newly classified faces.
+</p>
+
+<h2 id="toc-reach-criterion">The criterion</h2>
+
+<p>
+  Let $c$ be the <b>clearance</b> &mdash; the distance from the probe point to the first obstacle along the axis &mdash; and let $t$ be the <b>top of the cut</b>, the point where the material being removed ends and the tool starts sticking out of it. Writing $R$ for the reach, an occluded axis is requalified as accessible when
+</p>
+
+$$c > t + R.$$
+
+<div align="center"><a href="../imgs/ext/1461-reach-criterion.svg"><img src="../imgs/ext/1461-reach-criterion.svg" width="45%"/></a></div>
+
+<p>
+  Both quantities are measured from the same probe point, and that is the point of the construction rather than an implementation detail: the probe point cancels out, so the criterion weighs two <i>absolute</i> positions along the axis against each other &mdash; the obstacle against the far end of the cut. Sliding the sample up or down the axis leaves the verdict unchanged, and two probe points on two walls of one and the same pocket cannot disagree.
+</p>
+
+<p>
+  The top of the cut is read off the face under test alone:
+</p>
+
+<table class="fancy">
+  <tr class="fancy">
+    <th class="fancy">Axis type</th>
+    <th class="fancy">Top of the cut</th>
+    <th class="fancy">Rationale</th>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">Side milling</td>
+    <td class="fancy">Far end of the face along the axis</td>
+    <td class="fancy">The axis runs along the face, so the face <i>is</i> the cut.</td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">End milling</td>
+    <td class="fancy">Zero</td>
+    <td class="fancy">The axis is orthogonal to the face, which has no extent along it and is simply landed on.</td>
+  </tr>
+</table>
+
+<p>
+  No neighbourhood analysis is involved. In particular the criterion does not need to know whether the face is a pocket floor: which faces form a feature is decided later, when the faces are grouped into <a href="features_cnc-prismatic.html">prismatic features</a>, and asking the question earlier would only invite a guess.
+</p>
+
+<h2 id="toc-reach-usage">Activation</h2>
+
+<p>
+  The mode is opt-in. Left alone, the reach is infinite, which makes the criterion unsatisfiable and reproduces the previous behaviour exactly. It can be switched on at any of the following entry points; the value is a length in millimetres.
+</p>
+
+<table class="fancy">
+  <tr class="fancy">
+    <th class="fancy">Entry point</th>
+    <th class="fancy">How to enable</th>
+    <th class="fancy">Default</th>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">Tcl / executable</td>
+    <td class="fancy"><span class="code-inline">cnc-perform -filename &lt;part.step&gt; -reach 10</span><br/><span class="code-inline">cnc-recognize-axes -reach 10</span></td>
+    <td class="fancy">keyword absent &rarr; off</td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">SDK, inspection level</td>
+    <td class="fancy"><span class="code-inline">InspectFile::SetReach(10.)</span>, and the same setter on <span class="code-inline">RecognizeMilling</span>, <span class="code-inline">RecognizeLatheMilling</span> and <span class="code-inline">RecognizeMillingAxes</span></td>
+    <td class="fancy"><span class="code-inline">Precision::Infinite()</span></td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">SDK, API level</td>
+    <td class="fancy">the <span class="code-inline">reach</span> argument of <span class="code-inline">asiCnc::api::RecognizeAxes()</span></td>
+    <td class="fancy"><span class="code-inline">Precision::Infinite()</span></td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">C# wrapper</td>
+    <td class="fancy"><span class="code-inline">InspectFile.SetReach(10.)</span></td>
+    <td class="fancy"><span class="code-inline">Precision::Infinite()</span></td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy">Regression suite</td>
+    <td class="fancy">a <span class="code-inline">.reach</span> file holding the value, next to the models of a test group, alongside the existing <span class="code-inline">.fx</span>, <span class="code-inline">.ex</span>, <span class="code-inline">.tx</span> and <span class="code-inline">.cx</span> hints</td>
+    <td class="fancy">file absent &rarr; off</td>
+  </tr>
+</table>
+
+<div class="code"><pre>algo::InspectFile inspector(filename, progress, plotter);
+//
+inspector.SetReach(10.); // mm past the top of the cut.</pre></div>
+
+<h2 id="toc-reach-diagnostics">Diagnostics</h2>
+
+<p>
+  Asking for the reach turns on one visual dump &mdash; the milling axes &mdash; whether or not <span class="code-inline">-draw</span> was given; every other diagnostic dump stays under <span class="code-inline">-draw</span>. Three presentations are produced, however many axes there are:
+</p>
+
+<table class="fancy">
+  <tr class="fancy">
+    <th class="fancy">Presentation</th>
+    <th class="fancy">Contents</th>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy"><span class="code-inline">probes</span></td>
+    <td class="fancy">The points the rays are cast from, in white. One per face: all axes of a face share the same origin.</td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy"><span class="code-inline">AMA</span></td>
+    <td class="fancy">The accepted axes, dashed yellow.</td>
+  </tr>
+  <tr class="fancy">
+    <td class="fancy"><span class="code-inline">impossible</span></td>
+    <td class="fancy">The rejected axes, dashed red.</td>
+  </tr>
+</table>
+
+<p>
+  Each line spans what the tool occupies, clipped at the obstacle. That makes the criterion readable off the screen: a line that stops short of its obstacle is exactly an axis the reach has saved, whereas a line clipped flush against the obstacle is one it could not.
+</p>
+
+<div align="center"><a href="../imgs/ext/1461-reach-2.png"><img src="../imgs/ext/1461-reach-2.png" width="90%"/></a></div>
+
+<p>
+  A small corner pocket in a prismatic part: the ray from its floor meets the wall of the surrounding cavity, so the strict test leaves it grey; a finite reach recovers it.
+</p>
+
+<h2 id="toc-reach-limits">Recognition versus machinability</h2>
+
+<p>
+  A straight tool is not merely its cutter. Above the flutes sit the shank, the holder and the spindle, and for that assembly the swept volume along the axis is effectively semi-infinite, so material above the cut collides with it however far away it may be. <b>For a straight tool in a fixed orientation, global invisibility does imply that the feature cannot be cut</b>, and the strict test is right about that.
+</p>
+
+<p>
+  What the reach relaxes is therefore the <i>recognition</i> filter, not the manufacturability verdict. The accessibility test had been answering two questions with one flag &mdash; whether a face belongs to a millable feature, and whether a tool can get to it &mdash; and only the first of them needs relaxing, so that quoting and process planning have a described feature to work with. Manufacturability remains the business of the <a href="features_dfm-about.html">DfM checks</a> and the <a href="features_dfm-semantic-codes.html">semantic codes</a>.
+</p>
+
+<p class="note">
+  <b>Recommended use.</b> Enable the reach when the goal is <i>feature labelling</i> &mdash; describing the part for quoting, process planning or feature-based search, where an undescribed pocket is a hole in the data. Leave it off when the goal is a <i>manufacturability verdict</i>: the default mode is the conservative one, and it is the one that treats an occluded feature as a problem to report rather than as a feature to describe. A relaxed axis means "this face belongs to a feature the recognizer can describe", not "this feature can be machined".
+</p>
+
+<p>
+  Choosing the value is a manufacturing decision rather than a geometric one, and it is worth tuning per corpus: the 10&nbsp;mm used across our regression suite is a compromise found empirically, not a universal constant.
+</p>
+
+<div align="center"><a href="../imgs/ext/1461-reach-3.png"><img src="../imgs/ext/1461-reach-3.png" width="90%"/></a></div>
+
+<p>
+  A turned-and-milled part, where the annular shoulder around the milled flats is occluded by the collar beside it.
+</p>
+
+<div align="center"><a href="../imgs/ext/1461-reach-4.png"><img src="../imgs/ext/1461-reach-4.png" width="90%"/></a></div>
+
+<p>
+  A V-block, where each wall of the groove is occluded by the one facing it.
+</p>
+
+<!-- [END] contents -->
+</div>
+<br/>
+<table class="footer" cellpadding="0" cellspacing="0" width="100%">
+<tr>
+  <td>
+    <small>&copy; Quaoar&nbsp;Studio&nbsp;LLC 2015-present &nbsp; (Yerevan, Armenia)</small> | &nbsp; <a class="footer-href" href="#top">^^^</a>  &nbsp; | &nbsp; <a href="../contact_us.html" class="footer-href">contact us</a> &nbsp; | &nbsp; <a href="https://www.youtube.com/channel/UCc0exKIoqbeOSqKoc1RnfBQ" class="icon brands fa-youtube"></a> &nbsp; | &nbsp; <a href="https://quaoar.su" class="icon brands fa-medium"></a> &nbsp; | &nbsp; <a href="https://www.linkedin.com/in/sergey-slyadnev-277496b1" class="icon brands fa-linkedin"></a>
+  </td>
+</tr>
+</table>
+
+<script>
+pseudocode.renderClass("pseudocode");
+</script>
+
+</body>
+</html>

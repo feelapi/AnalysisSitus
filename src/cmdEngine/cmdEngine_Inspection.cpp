@@ -3301,9 +3301,10 @@ int ENGINE_RecognizeCavities(const Handle(asiTcl_Interp)& interp,
   // Read max allowed feature size.
   double maxSize = Precision::Infinite();
   interp->GetKeyValue<double>(argc, argv, "size", maxSize);
-  //
-  if ( Abs(maxSize) < gp::Resolution() )
-    maxSize = Precision::Infinite();
+
+  // Read max allowed feature volume.
+  double maxVolume = Precision::Infinite();
+  interp->GetKeyValue<double>(argc, argv, "volume", maxVolume);
 
   /* ==============================
    *  Recognize arbitrary cavities.
@@ -3318,6 +3319,7 @@ int ENGINE_RecognizeCavities(const Handle(asiTcl_Interp)& interp,
                                          interp->GetPlotter() );
   //
   recCavities.SetMaxSize(maxSize);
+  recCavities.SetMaxVolume(maxVolume);
   //
   if ( !recCavities.Perform() )
   {
@@ -6413,13 +6415,20 @@ void cmdEngine::Commands_Inspection(const Handle(asiTcl_Interp)&      interp,
   //-------------------------------------------------------------------------//
   interp->AddCommand("recognize-cavities",
     //
-    "recognize-cavities [-size <maxSize>] [-dump]\n"
-    "\t Recognizes arbitrary cavities in the active part. If the '-size'\n"
-    "\t key is passed, it allows to limit the size of a cavity feature\n"
-    "\t being recognized. The size is computed simply as the max dimension of\n"
-    "\t the axis-aligned bounding box (AABB) of all feature faces. If the\n"
-    "\t '-size' key is not passed or the <maxSize> value is zero, then no\n"
-    "\t constraint on the feature size is imposed.\n\n"
+    "recognize-cavities [-size <maxSize>] [-volume <maxVolume>] [-dump]\n"
+    "\t Recognizes arbitrary cavities in the active part. Two limits can be\n"
+    "\t imposed on the size of a cavity being recognized:\n"
+    "\t   '-size' is the max dimension of the feature's axis-aligned box, so\n"
+    "\t           a feature is rejected for being long even when it is thin;\n"
+    "\t   '-volume' is the volume of the feature's ORIENTED box, i.e. how\n"
+    "\t           bulky the feature is, so a long but thin cutout stays well\n"
+    "\t           within a modest limit.\n\n"
+    ""
+    "\t The limits are combined disjunctively: a cavity qualifies once it is\n"
+    "\t either small enough overall, or not bulky enough. The latter is what\n"
+    "\t separates a cutout in a wall from the interior channel of a hollow\n"
+    "\t body, which is the only void comparable to the body itself. A limit\n"
+    "\t which is not passed or is zero is not imposed at all.\n\n"
     ""
     "\t If the '-details' flag is passed, the result of recognition is\n"
     "\t printed to the logger in a more detailed way.",

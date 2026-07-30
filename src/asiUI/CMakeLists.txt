@@ -33,6 +33,7 @@ set (controls_H_UI_FILES
   controls/asiUI_Console.h
   controls/asiUI_ControlsAnalysis.h
   controls/asiUI_ControlsAnalysisListener.h
+  controls/asiUI_ControlsAsm.h
   controls/asiUI_ControlsMesh.h
   controls/asiUI_ControlsMeshListener.h
   controls/asiUI_ControlsModeling.h
@@ -59,6 +60,8 @@ set (controls_H_UI_FILES
   controls/asiUI_StyledTextEdit.h
   controls/asiUI_StyledTextBrowser.h
   controls/asiUI_XdeBrowser.h
+  controls/asiUI_XdePartsBrowser.h
+  controls/asiUI_XdeUtils.h
 )
 set (controls_CPP_FILES 
   controls/asiUI_BgColorDialog.cpp
@@ -66,6 +69,7 @@ set (controls_CPP_FILES
   controls/asiUI_Console.cpp
   controls/asiUI_ControlsAnalysis.cpp
   controls/asiUI_ControlsAnalysisListener.cpp
+  controls/asiUI_ControlsAsm.cpp
   controls/asiUI_ControlsMesh.cpp
   controls/asiUI_ControlsMeshListener.cpp
   controls/asiUI_ControlsModeling.cpp
@@ -99,6 +103,8 @@ set (controls_CPP_FILES
   controls/asiUI_StyledTextEdit.cpp
   controls/asiUI_WidgetFactory.cpp
   controls/asiUI_XdeBrowser.cpp
+  controls/asiUI_XdePartsBrowser.cpp
+  controls/asiUI_XdeUtils.cpp
 )
 
 #------------------------------------------------------------------------------
@@ -419,6 +425,8 @@ set (viewers_H_UI_FILES
   viewers/asiUI_ViewerFuncUnivariate.h
   viewers/asiUI_ViewerHost.h
   viewers/asiUI_ViewerHostListener.h
+  viewers/asiUI_AsmExplorer.h
+  viewers/asiUI_ViewerAsm.h
   viewers/asiUI_ViewerPart.h
   viewers/asiUI_ViewerPartListener.h
   viewers/asiUI_VtkWindow.h
@@ -432,6 +440,8 @@ set (viewers_CPP_FILES
   viewers/asiUI_ViewerFuncUnivariate.cpp
   viewers/asiUI_ViewerHost.cpp
   viewers/asiUI_ViewerHostListener.cpp
+  viewers/asiUI_AsmExplorer.cpp
+  viewers/asiUI_ViewerAsm.cpp
   viewers/asiUI_ViewerPart.cpp
   viewers/asiUI_ViewerPartListener.cpp
   viewers/asiUI_VtkWindow.cpp
@@ -514,6 +524,7 @@ set (OCCT_LIB_FILES
   TKXDEIGES
   TKV3d
   TKVCAF
+  TKOpenGl
 )
 #------------------------------------------------------------------------------
 set (VTK_LIB_FILES
@@ -780,6 +791,7 @@ include_directories ( SYSTEM
                       ${asiAsm_include_dir}
                       ${asiData_include_dir}
                       ${asiVisu_include_dir}
+                      ${asiVisuAsm_include_dir}
                       ${asiEngine_include_dir}
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
                       ${3RDPARTY_tcl_INCLUDE_DIR}
@@ -812,7 +824,7 @@ add_library (asiUI SHARED
 # Dependencies
 #------------------------------------------------------------------------------
 
-target_link_libraries(asiUI asiTcl asiAlgo asiSmm asiAsm asiData asiVisu asiEngine)
+target_link_libraries(asiUI asiTcl asiAlgo asiSmm asiAsm asiData asiVisu asiVisuAsm asiEngine)
 
 qt5_use_modules(asiUI Core Widgets)
 

@@ -47,6 +47,7 @@ include_directories ( SYSTEM
                       ${asiAsm_include_dir}
                       ${asiData_include_dir}
                       ${asiVisu_include_dir}
+                      ${asiVisuAsm_include_dir}
                       ${asiEngine_include_dir}
                       ${asiUI_include_dir}
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
@@ -69,7 +70,7 @@ add_library (cmdAsm SHARED
 # Dependencies
 #------------------------------------------------------------------------------
 
-target_link_libraries(cmdAsm asiTcl asiAlgo asiAsm asiData asiVisu asiEngine asiUI)
+target_link_libraries(cmdAsm asiTcl asiAlgo asiAsm asiData asiVisu asiVisuAsm asiEngine asiUI)
 
 #------------------------------------------------------------------------------
 # Installation of Analysis Situs as a software

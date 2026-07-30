@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="450"
+   height="425"
+   viewBox="0 0 450 425"
+   font-family="Latin Modern Roman, Georgia, serif"
+   font-size="14"
+   version="1.1"
+   id="svg41"
+   sodipodi:docname="fig-occluded.svg"
+   inkscape:version="1.1 (c68e22c387, 2021-05-23)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <sodipodi:namedview
+     id="namedview43"
+     pagecolor="#ffffff"
+     bordercolor="#999999"
+     borderopacity="1"
+     inkscape:pageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     showgrid="false"
+     inkscape:zoom="1.4524805"
+     inkscape:cx="190.01976"
+     inkscape:cy="266.09651"
+     inkscape:window-width="2560"
+     inkscape:window-height="1361"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg41" />
+  <title
+     id="title2">An internal pocket rejected by the global visibility test</title>
+  <desc
+     id="desc4">C-shaped part: the probe ray leaves the origin O on the pocket floor and strikes the
+        overhanging arm at the clearance c. The cutter reaches only R past the cut.</desc>
+  <defs
+     id="defs9">
+    <marker
+       id="ah"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="6"
+       markerHeight="6"
+       orient="auto-start-reverse">
+      <path
+         d="M 0 0 L 10 5 L 0 10 z"
+         fill="#000"
+         id="path6" />
+    </marker>
+  </defs>
+  <!-- part cross-section -->
+  <path
+     d="M 63.0 403.2 L 373.8 403.2 L 373.8 25.2 L 63.0 25.2 L 63.0 67.2 L 315.0 67.2            L 315.0 336.0 L 226.8 336.0 L 226.8 365.4 L 121.8 365.4 L 121.8 336.0 L 63.0 336.0 Z"
+     fill="#D9DFE9"
+     stroke="#000"
+     stroke-width="1.6"
+     stroke-linejoin="round"
+     id="path11" />
+  <!-- probe ray along the candidate axis -->
+  <line
+     x1="174.3"
+     y1="365.4"
+     x2="174.3"
+     y2="67.2"
+     stroke="#000"
+     stroke-width="1.6"
+     stroke-dasharray="6 4"
+     id="line13" />
+  <circle
+     cx="174.3"
+     cy="67.2"
+     r="3"
+     id="circle15" />
+  <text
+     x="182.7"
+     y="88.2"
+     dominant-baseline="middle"
+     id="text17">first hit</text>
+  <text
+     x="109.2"
+     y="46.2"
+     text-anchor="middle"
+     dominant-baseline="middle"
+     id="text19">obstacle</text>
+  <!-- the cutter -->
+  <rect
+     x="161.7"
+     y="218.4"
+     width="25.2"
+     height="147.0"
+     fill="#B3B3B3"
+     stroke="#000"
+     id="rect21" />
+  <text
+     x="115.48132"
+     y="235.22874"
+     dominant-baseline="middle"
+     id="text23">cutter</text>
+  <!-- axis origin -->
+  <circle
+     cx="174.3"
+     cy="365.4"
+     r="3"
+     id="circle25" />
+  <text
+     x="170.1"
+     y="369.6"
+     text-anchor="end"
+     dominant-baseline="hanging"
+     font-style="italic"
+     id="text27">O</text>
+  <!-- dimension: reach R -->
+  <line
+     x1="198.50537"
+     y1="365.39999"
+     x2="198.50537"
+     y2="218.39999"
+     stroke="#000000"
+     marker-start="url(#ah)"
+     marker-end="url(#ah)"
+     id="line29" />
+  <text
+     x="205.4"
+     y="294.0"
+     dominant-baseline="middle"
+     font-style="italic"
+     id="text31">R</text>
+  <!-- dimension: clearance c -->
+  <line
+     x1="44.1"
+     y1="365.4"
+     x2="174.3"
+     y2="365.4"
+     stroke="#808080"
+     stroke-width="0.8"
+     stroke-dasharray="1 3"
+     id="line33" />
+  <line
+     x1="44.1"
+     y1="67.2"
+     x2="174.3"
+     y2="67.2"
+     stroke="#808080"
+     stroke-width="0.8"
+     stroke-dasharray="1 3"
+     id="line35" />
+  <line
+     x1="48.3"
+     y1="365.4"
+     x2="48.3"
+     y2="67.2"
+     stroke="#000"
+     marker-start="url(#ah)"
+     marker-end="url(#ah)"
+     id="line37" />
+  <text
+     x="-174.39435"
+     y="35.291656"
+     text-anchor="end"
+     dominant-baseline="middle"
+     font-style="italic"
+     id="text39-1"
+     transform="rotate(-90)">clearance</text>
+  <metadata
+     id="metadata860">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:title>An internal pocket rejected by the global visibility test</dc:title>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+</svg>

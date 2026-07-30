@@ -190,6 +190,14 @@ void exe_MainWindow::onClearConsole()
 
 //-----------------------------------------------------------------------------
 
+void exe_MainWindow::onClearLogger()
+{
+  if ( Widgets.wLogger )
+    Widgets.wLogger->clear();
+}
+
+//-----------------------------------------------------------------------------
+
 void exe_MainWindow::onShowShortcuts()
 {
   QDialog dialog(this);
@@ -463,6 +471,31 @@ void exe_MainWindow::createDockWindows()
   //
   this->tabifyDockWidget(pDockMesh, pDockPart);
 
+  // Assembly controls.
+  QDockWidget* pDockAsm;
+  {
+    pDockAsm = new QDockWidget("Asm", this);
+    pDockAsm->setAllowedAreas(Qt::AllDockWidgetAreas);
+    //
+    // This panel drives the assembly through the Tcl interpreter rather than
+    // through the Data Model: an XDE document is not a Data Node, and it lives
+    // in the interpreter's variable table, so routing the buttons through the
+    // `asm-xde-*` commands is what keeps the console and the panel looking at
+    // one and the same assembly.
+    Widgets.wControlsAsm = new asiUI_ControlsAsm(cf, pDockAsm);
+    //
+    pDockAsm->setWidget(Widgets.wControlsAsm);
+    //
+    this->addDockWidget(Qt::LeftDockWidgetArea, pDockAsm);
+  }
+  //
+  this->tabifyDockWidget(pDockPart, pDockAsm);
+  //
+  // Tabifying raises the dock which was just added, so the last panel in this
+  // stack would open on top. "Part" is where the work starts, so it is put
+  // back in front.
+  pDockPart->raise();
+
   // Parameter editor.
   QDockWidget* pDockParamEditor;
   {
@@ -570,7 +603,29 @@ void exe_MainWindow::createDockWindows()
     //
     Widgets.wLogger = new asiUI_StyledTextBrowser(pDockLogWindow);
     //
-    pDockLogWindow->setWidget(Widgets.wLogger);
+    // Create container with toolbar for logger.
+    QWidget*     pLoggerContainer = new QWidget();
+    QVBoxLayout* pLoggerLayout    = new QVBoxLayout(pLoggerContainer);
+    QToolBar*    pLoggerToolbar   = new QToolBar();
+    //
+    pLoggerLayout->setContentsMargins(0, 0, 0, 0);
+    pLoggerLayout->setSpacing(0);
+    pLoggerToolbar->setIconSize(QSize(16, 16));
+
+    // Clear logger button.
+    const QIcon clearLoggerIcon   = QIcon(":icons/asitus/asitus_clear_console_icon_16x16.svg");
+    QAction*    clearLoggerAction = new QAction(clearLoggerIcon, tr("Clear &Logger"), pLoggerToolbar);
+    clearLoggerAction->setStatusTip("Clear the contents of the Logger window");
+    clearLoggerAction->setToolTip("Clear the contents of the Logger window");
+    //
+    connect(clearLoggerAction, SIGNAL(triggered()), this, SLOT(onClearLogger()));
+    //
+    pLoggerToolbar->addAction(clearLoggerAction);
+    //
+    pLoggerLayout->addWidget(pLoggerToolbar);
+    pLoggerLayout->addWidget(Widgets.wLogger);
+    //
+    pDockLogWindow->setWidget(pLoggerContainer);
     //
     this->addDockWidget(Qt::BottomDockWidgetArea, pDockLogWindow);
   }
@@ -624,6 +679,12 @@ void exe_MainWindow::createDockWindows()
 
     EXE_LOAD_MODULE(cmdLibName);
   }
+
+  // Hand the interpreter over to the panels that offer plugin-provided
+  // commands. This happens here, and not where the panels are built, because
+  // only by now are both the interpreter and the plugins in place, so the
+  // panels can tell straight away which of those commands actually exist.
+  Widgets.wControlsPart->SetInterp(cf->Interp);
 
   // Console window.
   QDockWidget* pDockConsoleWindow;

@@ -36,7 +36,9 @@
 #include <asiAlgo_FeatureAttrAngle.h>
 
 // OpenCascade includes
+#include <Bnd_OBB.hxx>
 #include <BRep_Builder.hxx>
+#include <BRepBndLib.hxx>
 #include <TopExp_Explorer.hxx>
 
 #undef COUT_DEBUG
@@ -82,17 +84,26 @@ namespace
 
     return false;
   }
+
+  //! Checks whether the passed size limit is effective, i.e., whether it was
+  //! set to a finite non-zero value by the caller.
+  bool IsLimitSet(const double limit)
+  {
+    return !Precision::IsInfinite(limit) && ( Abs(limit) > gp::Resolution() );
+  }
 }
 
 //-----------------------------------------------------------------------------
 
 asiAlgo_RecognizeCavitiesRule::asiAlgo_RecognizeCavitiesRule(const Handle(asiAlgo_AAGIterator)& it,
                                                              const double                       maxSize,
+                                                             const double                       maxVolume,
                                                              ActAPI_ProgressEntry               progress,
                                                              ActAPI_PlotterEntry                plotter)
 //
 : asiAlgo_RecognitionRule (it, progress, plotter),
-  m_fMaxSize              (maxSize)
+  m_fMaxSize              (maxSize),
+  m_fMaxVolume            (maxVolume)
 {
   this->init();
 }
@@ -350,10 +361,13 @@ bool asiAlgo_RecognizeCavitiesRule::isNotEntireShape(const TopTools_IndexedMapOf
 
 bool asiAlgo_RecognizeCavitiesRule::isSizeOk(const TopTools_IndexedMapOfShape& newFeatureFaces)
 {
-  if ( Precision::IsInfinite(m_fMaxSize) || ( Abs(m_fMaxSize) < gp::Resolution() ) )
-    return true; // Early exit when maximal size is not set.
+  const bool hasSizeLimit = ::IsLimitSet(m_fMaxSize);
+  const bool hasVolLimit  = ::IsLimitSet(m_fMaxVolume);
+  //
+  if ( !hasSizeLimit && !hasVolLimit )
+    return true; // Early exit when neither limit is set.
 
-  // Iterate over faces and check the size criteria.
+  // Gather the feature faces to measure them together.
   TopoDS_Compound comp;
   BRep_Builder builder; builder.MakeCompound(comp);
   TopTools_IndexedMapOfShape::Iterator facesIter(newFeatureFaces);
@@ -361,18 +375,37 @@ bool asiAlgo_RecognizeCavitiesRule::isSizeOk(const TopTools_IndexedMapOfShape& n
   for ( ; facesIter.More(); facesIter.Next() )
     builder.Add( comp, facesIter.Value() );
 
-  double xMin, yMin, zMin, xMax, yMax, zMax;
-  asiAlgo_Utils::Bounds(comp, xMin, yMin, zMin, xMax, yMax, zMax, 0., false);
+  /* The limits are disjunctive */
 
-  const double dim[3] = { Abs(xMax - xMin), Abs(yMax - yMin), Abs(zMax - zMin) };
+  if ( hasSizeLimit )
+  {
+    double xMin, yMin, zMin, xMax, yMax, zMax;
+    asiAlgo_Utils::Bounds(comp, xMin, yMin, zMin, xMax, yMax, zMax, 0., false);
+    //
+    const double size = Max( Abs(xMax - xMin), Max( Abs(yMax - yMin), Abs(zMax - zMin) ) );
+    //
+    if ( size - m_fMaxSize <= Precision::Confusion() )
+      return true;
+  }
 
-  gp_Pnt pntMin(xMin, yMin, zMin);
-  gp_Pnt pntMax(xMax, yMax, zMax);
-  //
-  const double size = Max( dim[0], Max(dim[1], dim[2]) );
+  /* Mind that the box has to be ORIENTED for the volume. An AABB overestimates
+     the bulk of a feature which is not aligned with the global axes without any
+     bound. */
 
-  if ( size - m_fMaxSize > Precision::Confusion() )
-    return false;
+  if ( hasVolLimit )
+  {
+    Bnd_OBB obb;
+    BRepBndLib::AddOBB(comp, obb, true, true, false);
+    //
+    if ( obb.IsVoid() )
+      return true; // Nothing to measure, so nothing to reject.
 
-  return true;
+    // "H" is "half" so 2*2*2 = 8 is the full coeff.
+    const double volume = 8.*obb.XHSize()*obb.YHSize()*obb.ZHSize();
+    //
+    if ( volume - m_fMaxVolume <= Precision::Confusion() )
+      return true;
+  }
+
+  return false;
 }

@@ -34,6 +34,9 @@
 // asiUI includes
 #include <asiUI_ViewerPart.h>
 
+// asiTcl includes
+#include <asiTcl_Interp.h>
+
 // asiEngine includes
 #include <asiEngine_Model.h>
 
@@ -60,6 +63,29 @@ class asiUI_ControlsPart : public QScrollArea
 
 public:
 
+  //! Name of the command the DXF button falls back to. It reads a file and
+  //! makes it the active part, and that is all the open core assumes about it.
+  static const char* DxfReadCommand()
+  {
+    return "dxf-read";
+  }
+
+  //! Name of the command the DXF button prefers, if it is registered.
+  //!
+  //! This is the seam for the closed part of the product. The open core cannot
+  //! carry the DXF logic, so it carries only these two *names*: whatever they
+  //! do is registered by a plugin at runtime, and the plugin is free to open
+  //! its own dialog, ask for tolerances, layers or anything else before doing
+  //! the reading. Where the fallback command dictates the interaction (this
+  //! panel picks the file and passes it in), this one owns the interaction
+  //! entirely -- the panel just runs it.
+  static const char* DxfReadUiCommand()
+  {
+    return "dxf-read-ui";
+  }
+
+public:
+
   //! Constructor.
   //! \param[in] model       Data Model instance.
   //! \param[in] pPartViewer Part viewer.
@@ -73,6 +99,17 @@ public:
                        ActAPI_PlotterEntry            plotter,
                        QWidget*                       parent = nullptr);
 
+  //! Sets the Tcl interpreter to look the plugin commands up in.
+  //!
+  //! This is deliberately not a ctor argument: the interpreter is created
+  //! after the dock widgets are, so at construction time there is nothing to
+  //! pass. Call it once the interpreter exists; until then the panel simply
+  //! reports that no command is available.
+  //!
+  //! \param[in] interp the interpreter to set.
+  asiUI_EXPORT void
+    SetInterp(const Handle(asiTcl_Interp)& interp);
+
 public slots:
 
   /* Load */
@@ -80,6 +117,7 @@ public slots:
   void onLoadFromBRep       ();
   void onLoadFromBRepAppend ();
   void onLoadFromIGES       ();
+  void onLoadFromDXF        ();
 
   /* Save */
   void onSaveToSTEP();
@@ -102,6 +140,26 @@ signals:
   void selectionVerticesOn ();
   void selectionOff        ();
 
+protected:
+
+  //! \return the Tcl interpreter, or a null handle if it does not exist yet.
+  const Handle(asiTcl_Interp)& interp() const;
+
+  //! Checks whether the interpreter knows the given command. Commands are
+  //! brought in by whichever plugins happen to be loaded, so this is a runtime
+  //! question and not a compile-time one.
+  //! \param[in] cmd command name.
+  //! \return true if the command is registered.
+  bool hasCommand(const char* cmd) const;
+
+  //! Enables or disables the DXF button depending on whether the commands
+  //! behind it exist in this build.
+  void updateDxfAvailability();
+
+  //! Re-checks the DXF button whenever the panel becomes visible: the plugins
+  //! are loaded after the dock widgets are built.
+  virtual void showEvent(QShowEvent*) override;
+
 private:
 
   QVBoxLayout* m_pMainLayout; //!< Layout of the widget.
@@ -111,12 +169,20 @@ private:
   {
     struct t_load
     {
-      t_load() : pSTEP(nullptr), pBRep(nullptr), pBRepAppend(nullptr), pIGES(nullptr) {} //!< Ctor.
+      t_load() : pSTEP(nullptr), pBRep(nullptr), pBRepAppend(nullptr),
+                 pIGES(nullptr), pDXF(nullptr), pDXFHost(nullptr) {} //!< Ctor.
 
       QPushButton* pSTEP;       //!< Button for STEP loading.
       QPushButton* pBRep;       //!< Button for BREP loading.
       QPushButton* pBRepAppend; //!< Button for adding BREP.
       QPushButton* pIGES;       //!< Button for IGES loading.
+      QPushButton* pDXF;        //!< Button for DXF loading (Extensions only).
+
+      //! Carrier of the DXF button. Qt does not deliver mouse events to a
+      //! disabled widget, so a disabled button never shows a tooltip of its
+      //! own; the event reaches its enabled parent instead, which is what this
+      //! wrapper exists to be.
+      QWidget*     pDXFHost;
     } Load;
 
     struct t_save
@@ -139,6 +205,7 @@ private:
   };
 
   t_widgets               m_widgets;      //!< Involved widgets.
+  Handle(asiTcl_Interp)   m_interp;       //!< Tcl interpreter (set after construction).
   Handle(asiEngine_Model) m_model;        //!< Data Model instance.
   asiUI_ViewerPart*       m_partViewer;   //!< Part viewer.
   ActAPI_ProgressEntry    m_notifier;     //!< Progress Notifier.

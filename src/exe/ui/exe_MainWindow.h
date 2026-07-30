@@ -34,6 +34,7 @@
 // asiUI includes
 #include <asiUI_Console.h>
 #include <asiUI_ControlsAnalysisListener.h>
+#include <asiUI_ControlsAsm.h>
 #include <asiUI_ControlsMeshListener.h>
 #include <asiUI_ControlsModelingListener.h>
 #include <asiUI_ControlsPartListener.h>
@@ -75,6 +76,7 @@ protected slots:
   void onRedo();
   void onDumpAutoread();
   void onClearConsole();
+  void onClearLogger();
   void onShowShortcuts();
 
 private:
@@ -97,6 +99,7 @@ public:
     asiUI_ControlsPart*      wControlsPart;     //!< Part controls.
     asiUI_ControlsModeling*  wControlsModeling; //!< Modeling controls.
     asiUI_ControlsMesh*      wControlsMesh;     //!< Mesh controls.
+    asiUI_ControlsAsm*       wControlsAsm;      //!< Assembly controls.
     asiUI_StyledTextBrowser* wLogger;           //!< Logger.
     asiUI_Console*           wConsole;          //!< Console for scripting.
     asiUI_ParameterEditor*   wParamEditor;      //!< Parameter editor.
@@ -109,6 +112,7 @@ public:
                   wControlsPart     (nullptr),
                   wControlsModeling (nullptr),
                   wControlsMesh     (nullptr),
+                  wControlsAsm      (nullptr),
                   wLogger           (nullptr),
                   wConsole          (nullptr),
                   wParamEditor      (nullptr)
@@ -124,6 +128,7 @@ public:
       delete wControlsPart;     wControlsPart     = nullptr;
       delete wControlsModeling; wControlsModeling = nullptr;
       delete wControlsMesh;     wControlsMesh     = nullptr;
+      delete wControlsAsm;      wControlsAsm      = nullptr;
       delete wLogger;           wLogger           = nullptr;
       delete wConsole;          wConsole          = nullptr;
       delete wParamEditor;      wParamEditor      = nullptr;
