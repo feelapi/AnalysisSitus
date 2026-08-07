@@ -2,7 +2,7 @@ services:
   asitus-complete:
       image: asitus-complete:latest
       build:
-        context: .
+        context: ..
         dockerfile: ./Dockerfile
         args:
           - UBUNTU_VERSION=24.04
@@ -10,7 +10,7 @@ services:
           - BUILD_MODE=Release
           #
           - VTK_VERSION=v9.5.2
-          - OPENGEOM_VERSION=master
+          - OPENGEOM_VERSION=main
           - MOBIUS_VERSION=master
       environment:
         - DISPLAY=host.docker.internal:0.0 
