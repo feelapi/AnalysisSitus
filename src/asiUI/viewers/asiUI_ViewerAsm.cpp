@@ -178,9 +178,8 @@ void asiUI_ViewerAsm::initViewer()
 #ifdef _WIN32
   Handle(WNT_Window) window = new WNT_Window( (Aspect_Handle) this->winId() );
 #else
-  Handle(Xw_Window) window = new Xw_Window( displayConnection, "asiUI_ViewerAsm",
-                                            0, 0, this->width(), this->height() );
-  window->SetNativeHandle( (Aspect_Drawable) this->winId() );
+  Handle(Xw_Window) window = new Xw_Window( displayConnection,
+                                            (Aspect_Drawable) this->winId() );
 #endif
 
   m_view->SetWindow(window);
