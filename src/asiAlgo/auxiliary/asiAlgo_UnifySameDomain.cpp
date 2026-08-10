@@ -2473,10 +2473,19 @@ bool asiAlgo_UnifySameDomain::IntUnifyFaces(const TopoDS_Shape&                 
         {
           //try to find the origin of U in 2d space
           //so that all the faces are in [origin, origin + Uperiod]
-          Standard_Real Umax;
-          Standard_Integer i_face_max;
+          Standard_Real Umax = RealFirst();
+          Standard_Integer i_face_max = 0;
           FindFaceWithMaxUbound(faces, F_RefFace, edgesMap, Umax, i_face_max);
-          
+
+          // FindFaceWithMaxUbound() leaves the index at its 0 sentinel if no face
+          // yielded a valid U bound (e.g. all the relevant edges miss their pcurves).
+          // The sequence is 1-based, so indexing it with 0 is out of range.
+          if ( i_face_max < 1 )
+          {
+            myFailed = true;
+            return Standard_False;
+          }
+
           TopTools_MapOfShape UsedEdges;
           NCollection_DataMap<TopoDS_Shape, Handle(Geom2d_Curve)> EdgeNewPCurve;
 
