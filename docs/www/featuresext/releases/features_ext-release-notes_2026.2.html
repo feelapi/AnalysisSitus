@@ -166,6 +166,8 @@
   <li class="no_bullet commit-msg-wip">[SMRU] #1478: Conical through-holes are not recognized when an AP203 export delivers every periodic face split in halves.
   <li class="no_bullet commit-msg">[SMRU] #113: Profile recognition failed for a tiny folded part.
   <li class="no_bullet commit-msg-wip">[SMRU] #1482: Native SEH crash in profile recognition on a small vendor body.
+  <li class="no_bullet commit-msg-started">[SMRU] #1485: Mitred rectangular tubes remain unrecognized depending on their chirality: the cavity size limit is measured in an axis-aligned box while the cavity itself is measured in an oriented one, and the mate-face probing samples the diagonal of the UV domain only (see <a href="#toc-details-smru-1485">below</a>).
+  <li class="no_bullet commit-msg-wip">[SMRU] #1486: Flag holes that are not perpendicular to the material surface in the hole detection output.
 </ul>
 
 <h2 id="toc-details-smru-recognition-preference">Recognition of L/U-profiles</h2>
@@ -233,6 +235,31 @@
 <p>
   In the updated open core of Analysis Situs ver.2026.2 we now have a better control over the feature size of arbitrary cavities (cutouts) based on the volume of their oriented bounding boxes (OBB). The new defeaturing criterion has been made explicit in the class <span class="code-inline">asiAlgo_RecognizeCavities</span> and employed in the profile recognition algorithm.
 </p>
+
+<h2 id="toc-details-smru-1485">Probe points on inclined narrow UV domains</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1485</td>
+</tr>
+</table>
+
+<p>
+  To measure the thickness of a candidate wall, the recognizer shoots rays from a few probe points sampled inside the face, and those points are drawn from the face's UV bounding box. That box stops being a reasonable stand-in for the face itself as soon as the face is inclined in its own parametric domain: a narrow band running diagonally covers only a few per cent of the box enclosing it, so most attempts miss the face altogether. In the worst case the band's long edge lies exactly on the diagonal being probed, every attempt is then classified as lying on the boundary instead of inside, and the wall is declared unmatable.
+</p>
+
+<table align="center" cellpadding="4" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" width="50%"><a href="../../imgs/ext/1485.png"><img src="../../imgs/ext/1485.png" width="100%"/></a></td>
+    <td align="center" width="50%"><a href="../../imgs/ext/1485_2.png"><img src="../../imgs/ext/1485_2.png" width="100%"/></a></td>
+  </tr>
+  <tr>
+    <td align="center"><i>The wall of a mitred tube: its UV domain is a thin sliver running diagonally</i></td>
+    <td align="center"><i>A uniform grid over the same domain resolves the points lying inside the face</i></td>
+  </tr>
+</table>
+
+<p>A face that cannot be resolved this way is now sampled once more on a uniform grid, which is indifferent to how the face lies in its domain and keeps the recognition reproducible.</p>
 
 <h2 id="toc-details-smru-nonmanifold">Non-manifold bodies are rejected</h2>
 
