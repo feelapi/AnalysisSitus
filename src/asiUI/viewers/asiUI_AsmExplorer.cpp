@@ -611,7 +611,7 @@ void asiUI_AsmExplorer::toSceneItems(const AssemblyItemIds& rows,
   //
   for ( AssemblyItemIds::Iterator rit(rows); rit.More(); rit.Next() )
   {
-    AssemblyItemIds subtree;
+    AssemblyItemIds subtree; 
     scene->GetSubtreeItems(rit.Value(), subtree);
 
     for ( AssemblyItemIds::Iterator sit(subtree); sit.More(); sit.Next() )

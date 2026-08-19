@@ -45,11 +45,13 @@
 #include <BRepPrimAPI_MakeSphere.hxx>
 #include <BRepPrimAPI_MakeTorus.hxx>
 
-// Qt includes
-#pragma warning(push, 0)
-#include <QDateTime>
-#include <QDir>
-#pragma warning(pop)
+// Standard includes
+#include <atomic>
+#include <chrono>
+#include <ctime>
+#include <filesystem>
+#include <iomanip>
+#include <sstream>
 
 //-----------------------------------------------------------------------------
 
@@ -62,33 +64,40 @@ std::string asiTestEngine_Utils::GetGroupNameFromFile(const std::string& filenam
 
 std::string asiTestEngine_Utils::GetUniqueDirName()
 {
-  // Prepare temporary directory for dumping results.
-  QDateTime dateTime    = QDateTime::currentDateTime();
-  QString   dateTimeStr = dateTime.toString("yyyy-MM-dd-HHmmss");
+  // Prepare temporary directory for dumping results. The local time is used
+  // deliberately, so that the report directories line up with the wall clock
+  // of the machine which runs the tests.
+  const std::time_t stamp = std::chrono::system_clock::to_time_t(
+    std::chrono::system_clock::now() );
 
-  // If such a directory already exists, add a numerical suffix for
-  // uniqueness.
-  if ( QDir(dateTimeStr).exists() )
-  {
-    int counter = 0;
-
+  // The thread-safe flavour of `localtime()` is spelled differently on Windows.
+  std::tm tm{};
+  //
 #ifdef _WIN32
-    static LONG INTERNAL = 0;
-    counter = (int) InterlockedIncrement(&INTERNAL);
+  localtime_s(&tm, &stamp);
 #else
-    static unsigned long INTERNAL = 0;
-    static Standard_Mutex MUTEX;
-
-    MUTEX.Lock();
-    counter = ++INTERNAL;
-    MUTEX.Unlock();
+  localtime_r(&stamp, &tm);
 #endif
 
+  std::ostringstream stream;
+  stream << std::put_time(&tm, "%Y-%m-%d-%H%M%S");
+  //
+  std::string dateTimeStr = stream.str();
+
+  // If such a directory already exists, add a numerical suffix for
+  // uniqueness. The name is relative, so it is resolved against the current
+  // working directory, and the error code keeps the check from throwing.
+  std::error_code ec;
+  //
+  if ( std::filesystem::exists(dateTimeStr, ec) )
+  {
+    static std::atomic<unsigned long> INTERNAL(0);
+
     dateTimeStr += "_";
-    dateTimeStr += QString::number(counter);
+    dateTimeStr += std::to_string(++INTERNAL);
   }
 
-  return dateTimeStr.toUtf8().constData();
+  return dateTimeStr;
 }
 
 //-----------------------------------------------------------------------------

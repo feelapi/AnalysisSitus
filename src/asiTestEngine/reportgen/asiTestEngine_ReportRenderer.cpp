@@ -146,7 +146,7 @@ asiTestEngine_ReportRenderer::THAT
   return this;
 }
 
-//! Overloaded method for QString.
+//! Overloaded method for std::string.
 //! \param text [in] text to render.
 //! \return THIS reference for streaming.
 asiTestEngine_ReportRenderer::THAT

@@ -305,9 +305,13 @@ endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/src/asiEngine)
 
+# The test engine links `asiAlgo` alone, so it is built in every distribution:
+# the SDK containers run the regression grids through it, and they ship neither
+# visualization nor scripting.
+add_subdirectory(${CMAKE_SOURCE_DIR}/src/asiTestEngine)
+
 if (NOT BUILD_ALGO_ONLY)
   add_subdirectory(${CMAKE_SOURCE_DIR}/src/asiUI)
-  add_subdirectory(${CMAKE_SOURCE_DIR}/src/asiTestEngine)
 
   if (WIN32)
     if (MSVC)

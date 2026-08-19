@@ -6,6 +6,9 @@ project (asiTestEngine)
 
 set (H_FILES
   asiTestEngine.h
+  asiTestEngine_Args.h
+  asiTestEngine_GridCase.h
+  asiTestEngine_GridRunner.h
   asiTestEngine_Launcher.h
   asiTestEngine_FileComparator.h
   asiTestEngine_Macro.h
@@ -18,6 +21,7 @@ set (H_FILES
 
 set (CPP_FILES
   asiTestEngine_FileComparator.cpp
+  asiTestEngine_GridRunner.cpp
   asiTestEngine_Launcher.cpp
   asiTestEngine_TestCase.cpp
   asiTestEngine_Utils.cpp
@@ -71,12 +75,9 @@ endforeach (FILE)
 include_directories ( SYSTEM
                       ${asiTestEngine_include_dir_loc}
                       ${asiActiveData_include_dir}
-                      ${asiData_include_dir_loc}
                       ${asiAlgo_include_dir}
-                      ${asiTcl_include_dir}
                       ${3RDPARTY_OCCT_INCLUDE_DIR}
-                      ${3RDPARTY_EIGEN_DIR}
-                      ${3RDPARTY_vtk_INCLUDE_DIR} )
+                      ${3RDPARTY_EIGEN_DIR} )
 
 add_library (asiTestEngine SHARED
   ${H_FILES}           ${CPP_FILES}
@@ -86,9 +87,7 @@ add_library (asiTestEngine SHARED
 # Dependencies
 #------------------------------------------------------------------------------
 
-target_link_libraries(asiTestEngine asiAlgo asiData asiTcl)
-
-qt5_use_modules(asiTestEngine Core)
+target_link_libraries(asiTestEngine asiAlgo)
 
 #------------------------------------------------------------------------------
 # Installation

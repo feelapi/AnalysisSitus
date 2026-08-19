@@ -34,11 +34,13 @@
 // asiTestEngine includes
 #include <asiTestEngine_Status.h>
 
-// asiAlgo includes
-#include <asiAlgo_VisualSettings.h>
+// OCCT includes
+#include <NCollection_DataMap.hxx>
+#include <TCollection_AsciiString.hxx>
 
-// asiTcl includes
-#include <asiTcl_Interp.h>
+// Standard includes
+#include <string>
+#include <vector>
 
 //-----------------------------------------------------------------------------
 
@@ -106,18 +108,5 @@ struct asiTestEngine_ResultGroups
     return res;
   }
 };
-
-inline void PrepareVisualSettings(const Handle(asiTcl_Interp)& interp,
-                                  const int                    argc,
-                                  const char**                 argv,
-                                  asiAlgo_VisualSettings&      settings)
-{
-  interp->GetKeyValue<float> (argc, argv, "snapshot-line-width",   settings.LineWidth);
-  interp->GetKeyValueHex     (argc, argv, "snapshot-color",        settings.Color);
-  interp->GetKeyValue<float> (argc, argv, "snapshot-ambient",      settings.Ambient);
-  interp->GetKeyValue<float> (argc, argv, "snapshot-diffuse",      settings.Diffuse);
-  interp->GetKeyValue<float> (argc, argv, "snapshot-specular",     settings.Specular);
-  interp->GetKeyValueHex     (argc, argv, "snapshot-display-mode", settings.DisplayMode);
-}
 
 #endif
