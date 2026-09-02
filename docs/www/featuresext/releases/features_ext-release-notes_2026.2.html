@@ -104,7 +104,7 @@
 
 <ul>
   <li class="no_bullet commit-msg">[SMRU] #1462: Hang on unfolding large-radius rolled sheet-metal solid.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1460: Segmentation fault on Linux during flat pattern maximization.
+  <li class="no_bullet commit-msg-i">[SMRU] #1460: Segmentation fault on Linux during flat pattern maximization: the face maximizer dereferenced a null pcurve for an edge that has no representation on the common face (see <a href="#toc-details-smru-1460">below</a>).
   <li class="no_bullet commit-msg-wip">[SMRU] #1407: Part with two-sided chamfers is not recognized as flat sheet metal (milling mode enabled).
   <li class="no_bullet commit-msg-wip">[SMRU] #1381: Generate DXF outline of recognized profiles instead of bitmap slice.
   <li class="no_bullet commit-msg-wip">[SMRU] #1380: Oval/elliptical tube profiles recognized as TUBE_OTHER instead of profiles.
@@ -165,11 +165,14 @@
   <li class="no_bullet commit-msg-started">[SMRU] Reject non-manifold bodies upfront with the new 3109 diagnostics.
   <li class="no_bullet commit-msg-wip">[SMRU] #1478: Conical through-holes are not recognized when an AP203 export delivers every periodic face split in halves.
   <li class="no_bullet commit-msg">[SMRU] #113: Profile recognition failed for a tiny folded part.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1482: Native SEH crash in profile recognition on a small vendor body.
-  <li class="no_bullet commit-msg-started">[SMRU] #1485: Mitred rectangular tubes remain unrecognized depending on their chirality: the cavity size limit is measured in an axis-aligned box while the cavity itself is measured in an oriented one, and the mate-face probing samples the diagonal of the UV domain only (see <a href="#toc-details-smru-1485">below</a>).
+  <li class="no_bullet commit-msg">[SMRU] #1482: Native SEH crash in profile recognition on a small vendor body (see <a href="#toc-details-smru-1460">below</a>).
+  <li class="no_bullet commit-msg-i">[SMRU] #1485: Mitred rectangular tubes remain unrecognized depending on their chirality: the cavity size limit is measured in an axis-aligned box while the cavity itself is measured in an oriented one, and the mate-face probing samples the diagonal of the UV domain only (see <a href="#toc-details-smru-1485">below</a>).
   <li class="no_bullet commit-msg-wip">[SMRU] #1486: Flag holes that are not perpendicular to the material surface in the hole detection output.
   <li class="no_bullet commit-msg-i">[SMRU] #1389: Engravings are lost whenever two engraved pockets touch each other, or an island splits the floor of a single pocket, because the recognizer accepted a cluster with exactly one base face only.
   <li class="no_bullet commit-msg-wip">[SMRU] #1488: Circular engraving contours are mirrored in the flat-pattern DXF, and their walls are still reported as drilled holes.
+  <li class="no_bullet commit-msg-started">[SMRU] #1489: A folded sheet metal part falls back to PROFILE in the milling mode because a seam-crossing bend face gets a bogus UV domain rectangle, so its bend pair is rejected as an abnormal bend.
+  <li class="no_bullet commit-msg-wip">[SMRU] #1277: Conical stripes are not recognized, so a cone-shaped part is reported as UNRECOGNIZED: sheet bodies are grown over planar and cylindrical faces only, and the bend allowance scaling in the unfolder assumes a constant bend radius.
+  <li class="no_bullet commit-msg-wip">[SMRU] #1490: Inaccurate section dimensions for a PFC channel: the reported section is 150.324 x 75.650 mm while the nominal one (and the oriented bounding box of the very same body) is 150 x 75, because the section is measured off the discretized reference slice instead of the exact geometry.
 </ul>
 
 <h2 id="toc-details-smru-recognition-preference">Recognition of L/U-profiles</h2>
@@ -447,6 +450,19 @@
 ...
 "sheetFaces": [[8, 11], [7, 13]],
 </pre></div>
+
+<h2 id="toc-details-smru-1460">A missing null-pcurve guard in the face maximizer</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1460</td>
+  <td class="code-cell commercial">#1482</td>
+</tr>
+</table>
+
+<p>
+ SMRU merges flat pattern faces into a single face to generate the final cutting contour. That step walks the edges of every pair of candidate faces and asks whether the two can be merged, which in turn requires the parametric curves of those edges on the common face. If an edge does not contain a p-curve, the operation fails. The new version of SMRU provides a guard against edges without parametric curves. This guard improves the overall robustness of the recognition logic to imperfect inputs.
+</p>
 
 <h2 id="toc-details-smru-opengeom-memory">Memory-management fixes in OpenGeom stabilize SMRU recognition</h2>
 
