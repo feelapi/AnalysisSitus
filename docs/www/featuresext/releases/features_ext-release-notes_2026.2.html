@@ -144,7 +144,7 @@
   <li class="no_bullet commit-msg-wip">[SMRU] #1425: PDF drawing generator with phased auto-dimensioning.
   <li class="no_bullet commit-msg-wip">[SMRU] #1436: LightBar.stp not recognized as a PROFILE.
   <li class="no_bullet commit-msg">[SMRU] #1437: Add -thumbnailViewUp to pin world-up axis in PNG preview snapshots.
-  <li class="no_bullet commit-msg-wip">[SMRU] #1432: Introduce an enforced recognition mode for a specific type in sm-perform (e.g. -force&lt;Type&gt;).
+  <li class="no_bullet commit-msg-wip">[SMRU] #1432: Introduce an enforced recognition mode for a specific type in sm-perform (e.g. -type &lt;type&gt;).
   <li class="no_bullet commit-msg-wip">[SMRU] #1433: Detect axes of symmetry for flat and folded sheet metal parts.
   <li class="no_bullet commit-msg-wip">[SMRU] #1428: Cutouts are missing on Linux/Docker (regression vs 2026.1).
   <li class="no_bullet commit-msg">[SMRU] #1440: Sporadic non-deterministic recognition failure (alternating UNRECOGNIZED / SHEET_METAL_FLAT) on a profile part.
@@ -173,6 +173,7 @@
   <li class="no_bullet commit-msg-started">[SMRU] #1489: A folded sheet metal part falls back to PROFILE in the milling mode because a seam-crossing bend face gets a bogus UV domain rectangle, so its bend pair is rejected as an abnormal bend.
   <li class="no_bullet commit-msg-wip">[SMRU] #1277: Conical stripes are not recognized, so a cone-shaped part is reported as UNRECOGNIZED: sheet bodies are grown over planar and cylindrical faces only, and the bend allowance scaling in the unfolder assumes a constant bend radius.
   <li class="no_bullet commit-msg-wip">[SMRU] #1490: Inaccurate section dimensions for a PFC channel: the reported section is 150.324 x 75.650 mm while the nominal one (and the oriented bounding box of the very same body) is 150 x 75, because the section is measured off the discretized reference slice instead of the exact geometry.
+  <li class="no_bullet commit-msg-i">[SMRU] #1492: A body requalified from sheet metal to a profile now says so: the new info code 3303 marks the bodies where the <span class="code-inline">PROFILE</span> type took over a sheet metal interpretation, instead of leaving the caller to guess from a bare <span class="code-inline">PROFILE</span> verdict (see <a href="#toc-details-smru-1492">below</a>).
 </ul>
 
 <h2 id="toc-details-smru-recognition-preference">Recognition of L/U-profiles</h2>
@@ -203,6 +204,26 @@
 </p>
 
 <div align="center"><a href="../../imgs/ext/LU-profile-res.png"><img src="../../imgs/ext/LU-profile-res.png" width="60%"/></a></div>
+
+<h2 id="toc-details-smru-1492">New diagnostics code for profile recognition</h2>
+
+<table>
+<tr>
+  <td class="code-cell commercial">#1492</td>
+</tr>
+</table>
+
+<p>
+  A caller running SMRU with the <span class="code-inline">-profile</span> flag can receive a <span class="code-inline">PROFILE</span> body with no indication of how it got there, which is sometimes not easy to understand if a part resembles a sheet metal body (with abnormal coaxial bends).
+</p>
+
+<p>
+  SMRU now reports <span class="code-inline">smruCode_PartBody_Info_ProfilePreferredOverSheetMetal (3303)</span>, attached to the body whose sheet metal interpretation was superseded. Bodies that reach the <span class="code-inline">PROFILE</span> type from the <span class="code-inline">UNRECOGNIZED</span> verdict do not carry it. The code is informational and does not indicate a defect. The overwhelming majority of cases getting the new code are ordinary U-channels, L-brackets and I-beams whose corner radii are read as abnormal bends.
+</p>
+
+<p>
+  The presence of 3303 can be used as a signal to run the recognizer a second time without the <span class="code-inline">-profile</span> flag. Doing so returns a <span class="code-inline">SHEET_METAL_FOLDED</span> verdict for the cases that should be treated as bent parts regardless their abnormal bends.
+</p>
 
 <h2 id="toc-details-smru-axis-vote">Electing the profile axis by an area-weighted vote</h2>
 
@@ -552,6 +573,7 @@
   <li class="no_bullet commit-msg-wip">[CNC] #1422: Recognize surface of linear extrusion in pockets.
   <li class="no_bullet commit-msg-wip">[CNC] #1424: Blends misclassified on customer part (production regression).
   <li class="no_bullet commit-msg-wip">[CNC] #1426: Topologically invalid negative cells on Barrel_Body lathed part.
+  <li class="no_bullet commit-msg-wip">[CNC] #1491: Identify the finished (machined) surfaces on cast parts by comparing the as-cast model with the as-machined one. The mechanism is a signed-distance classifier rather than a Boolean difference: on the sample pairs the Boolean cut returns the raw solid untouched, or the intersection yields no solid at all, or the operation does not converge, whereas sampling the finished boundary against the cast skin separates the two populations with a clean gap.
 </ul>
 
 <h2 id="toc-details-cnc-1461">Finite tool reach</h2>
