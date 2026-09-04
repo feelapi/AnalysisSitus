@@ -143,9 +143,25 @@ namespace
     if ( length < Precision::Confusion() )
       return;
 
-    GCPnts_TangentialDeflection tool( curve,
-                                      curve.FirstParameter(), curve.LastParameter(),
-                                      5 * M_PI/180, length / 30 );
+    // Check that the parameter range is valid.
+    const double f = curve.FirstParameter();
+    const double l = curve.LastParameter();
+    //
+    if ( Abs(l - f) < Precision::PConfusion() )
+      return;
+
+    // GCPnts_TangentialDeflection::Initialize() raises a Standard_ConstructionError
+    // ("Zero Deflection") when the curvature deflection is below Precision::Confusion().
+    // For micro-edges (3D length below ~3e-6) that occur in imported STEP models,
+    // length / 30 falls under that threshold, so there is nothing meaningful to
+    // discretize here - skip the edge.
+    const double curvatureDeflection = length / 30.0;
+    //
+    if ( curvatureDeflection < Precision::Confusion() )
+      return;
+
+    GCPnts_TangentialDeflection tool( curve, f, l,
+                                      5 * M_PI/180, curvatureDeflection );
     //
     if ( tool.NbPoints() < 2 )
     {
