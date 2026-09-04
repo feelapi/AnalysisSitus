@@ -397,6 +397,27 @@ namespace
     // Prepare projector.
     HLRAlgo_Projector projector( transform );
 
+    // Feed only shells and free (shell-less) faces to the polygonal HLR algorithm.
+    // Isolated edges/wires that come along with imported STEP models contribute
+    // nothing to a silhouette outline, and they trigger a Standard_RangeError deep
+    // inside HLRBRep_PolyAlgo::StoreShell(): when a shape has such "isoled" edges
+    // but no isoled triangulated faces, OCCT still allocates
+    // HLRAlgo_PolyShellData(0), i.e. NCollection_Array1(1, 0), which raises.
+    TopoDS_Compound hlrInput;
+    BRep_Builder    bbuilder;
+    bbuilder.MakeCompound( hlrInput );
+    //
+    int numHlrParts = 0;
+    //
+    for ( TopExp_Explorer sit( shape, TopAbs_SHELL ); sit.More(); sit.Next(), ++numHlrParts )
+      bbuilder.Add( hlrInput, sit.Current() );
+    //
+    for ( TopExp_Explorer fit( shape, TopAbs_FACE, TopAbs_SHELL ); fit.More(); fit.Next(), ++numHlrParts )
+      bbuilder.Add( hlrInput, fit.Current() );
+    //
+    if ( !numHlrParts )
+      return false;
+
     // Prepare polygonal HLR algorithm which is known to be more reliable than
     // the "curved" version of HLR.
     Handle(HLRBRep_PolyAlgo) polyAlgo = new HLRBRep_PolyAlgo;
@@ -404,7 +425,7 @@ namespace
     try
     {
       polyAlgo->Projector( projector );
-      polyAlgo->Load( shape );
+      polyAlgo->Load( hlrInput );
       polyAlgo->Update();
     }
     catch ( ... )
