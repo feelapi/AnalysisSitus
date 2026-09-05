@@ -146,6 +146,13 @@ protected:
   //! handle is guaranteed to exist.
   void initViewer();
 
+  //! Converts a widget-local point from the logical units Qt reports events in
+  //! into the device pixels the view is measured in. The two differ on any
+  //! screen scaled above 100%, and since Qt 6 that scaling is always on.
+  //! \param[in] pt the point to convert.
+  //! \return the converted point.
+  QPoint toBacking(const QPoint& pt) const;
+
 protected:
 
   Handle(V3d_Viewer)             m_viewer; //!< AIS viewer.
@@ -154,8 +161,11 @@ protected:
   Handle(asiVisuAsm_Scene)       m_scene;  //!< Assembly scene.
   Handle(asiAsm::xde::Doc)       m_doc;    //!< Visualized document.
 
-  QPoint m_prevPt;  //!< Previous mouse position (for pan/rotate deltas).
-  QPoint m_pressPt; //!< Mouse position at button press (to tell click from drag).
+  //! Previous mouse position, in device pixels (for pan/rotate deltas).
+  QPoint m_prevPt;
+
+  //! Mouse position at button press, in device pixels (to tell click from drag).
+  QPoint m_pressPt;
 
   //! Whether the scene has already been built. The build is triggered by the
   //! first show event and must not be repeated on subsequent ones.

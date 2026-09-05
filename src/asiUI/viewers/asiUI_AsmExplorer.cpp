@@ -152,6 +152,8 @@ namespace
     p.drawLine( QPointF(10.2, 12), QPointF(10.5, 18) );
     p.drawLine( QPointF(13.8, 12), QPointF(13.5, 18) );
 
+    p.end(); // A QPixmap must not be used while a painter is active on it.
+
     return QIcon(pm);
   }
 
@@ -209,6 +211,8 @@ namespace
     // Split between the wings.
     p.drawLine( bug + QPointF(0, -2.4), bug + QPointF(0, 3.0) );
 
+    p.end(); // A QPixmap must not be used while a painter is active on it.
+
     return QIcon(pm);
   }
 
@@ -220,6 +224,8 @@ namespace
     p.setRenderHint(QPainter::Antialiasing);
 
     PaintCube(p, QPointF(12, 12), 8.2, 2.2);
+
+    p.end(); // A QPixmap must not be used while a painter is active on it.
 
     return QIcon(pm);
   }
@@ -249,7 +255,7 @@ asiUI_AsmExplorer::asiUI_AsmExplorer(const Handle(Doc)&                    doc,
   QWidget*     pCentral    = new QWidget(this);
   QVBoxLayout* pCentralLay = new QVBoxLayout(pCentral);
   //
-  pCentralLay->setMargin(0);
+  pCentralLay->setContentsMargins(0, 0, 0, 0);
   pCentralLay->setSpacing(0);
 
   // The viewer is created with its final owner as parent straight away.

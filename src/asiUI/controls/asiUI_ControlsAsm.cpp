@@ -148,7 +148,7 @@ asiUI_ControlsAsm::asiUI_ControlsAsm(const Handle(asiUI_CommonFacilities)& cf,
 
   // The selector takes the width; the button stays the size of its icon.
   QHBoxLayout* pModelLay = new QHBoxLayout;
-  pModelLay->setMargin(0);
+  pModelLay->setContentsMargins(0, 0, 0, 0);
   //
   pModelLay->addWidget(m_widgets.pModel,   1);
   pModelLay->addWidget(m_widgets.pExplore, 0);
@@ -221,7 +221,7 @@ void asiUI_ControlsAsm::collectModelNames(QStringList& names) const
   // 'info vars' yields a space-separated list; the names the asm-xde-*
   // commands create never contain spaces.
   const QStringList candidates =
-    QString(pRes).split(QChar(' '), QString::SkipEmptyParts);
+    QString(pRes).split(QChar(' '), Qt::SkipEmptyParts);
 
   for ( int i = 0; i < candidates.size(); ++i )
   {

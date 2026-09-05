@@ -310,6 +310,15 @@ int main(int argc, char** argv)
     QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, false);
 #endif
 
+    // The assembly explorer hosts an OCCT view on a native window. Qt reacts to
+    // a native child by promoting its siblings to native windows as well, so
+    // that the stacking order survives; under Qt 6 those promoted siblings are
+    // then never flushed from the backing store, and they show as bare white
+    // rectangles carrying whatever the GPU last left in that screen region.
+    // Keeping the siblings non-native is the documented way out and leaves the
+    // deliberately native widget alone.
+    QCoreApplication::setAttribute(Qt::AA_DontCreateNativeWidgetSiblings);
+
     // Prepare application.
     QApplication app(argc, argv);
     //

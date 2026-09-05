@@ -31,6 +31,9 @@
 // Own include
 #include <asiUI_ViewerAsm.h>
 
+// asiUI includes
+#include <asiUI_ViewerAsmWindow.h>
+
 // OCCT includes
 #include <AIS_SelectionScheme.hxx>
 #include <Aspect_DisplayConnection.hxx>
@@ -40,12 +43,6 @@
 #include <Prs3d_PointAspect.hxx>
 #include <Prs3d_ShadingAspect.hxx>
 #include <Quantity_Color.hxx>
-//
-#ifdef _WIN32
-  #include <WNT_Window.hxx>
-#else
-  #include <Xw_Window.hxx>
-#endif
 
 // Qt includes
 #pragma warning(push, 0)
@@ -61,7 +58,8 @@
 
 namespace
 {
-  //! Below this many pixels a press-release pair counts as a click, not a drag.
+  //! Below this many device pixels a press-release pair counts as a click,
+  //! not a drag.
   static const int ClickThresholdPx = 3;
 
   //! How long the scene build waits after the widget has been shown.
@@ -175,12 +173,12 @@ void asiUI_ViewerAsm::initViewer()
 
   m_view = m_viewer->CreateView();
 
-#ifdef _WIN32
-  Handle(WNT_Window) window = new WNT_Window( (Aspect_Handle) this->winId() );
-#else
-  Handle(Xw_Window) window = new Xw_Window( displayConnection,
-                                            (Aspect_Drawable) this->winId() );
-#endif
+  // The window reads its geometry from this widget. That keeps the viewport in
+  // device pixels without the platform types, and gives the view a device pixel
+  // ratio to convert mouse coordinates with -- which Qt 6 needs, since it
+  // scales unconditionally.
+  Handle(asiUI_ViewerAsmWindow)
+    window = new asiUI_ViewerAsmWindow(this, displayConnection);
 
   m_view->SetWindow(window);
   //
@@ -307,7 +305,24 @@ void asiUI_ViewerAsm::resizeEvent(QResizeEvent*)
   if ( m_view.IsNull() )
     return;
 
+  // The invalidation comes first: MustBeResized() redraws on the spot, and a
+  // view that still holds a valid cached image would have that redraw reuse it
+  // at the old extents.
+  m_view->Invalidate();
   m_view->MustBeResized();
+}
+
+//-----------------------------------------------------------------------------
+
+QPoint asiUI_ViewerAsm::toBacking(const QPoint& pt) const
+{
+  if ( m_view.IsNull() || m_view->Window().IsNull() )
+    return pt;
+
+  const Graphic3d_Vec2d backingPt =
+    m_view->Window()->ConvertPointToBacking( Graphic3d_Vec2d( pt.x(), pt.y() ) );
+
+  return QPoint( (int) backingPt.x(), (int) backingPt.y() );
 }
 
 //-----------------------------------------------------------------------------
@@ -317,11 +332,13 @@ void asiUI_ViewerAsm::mousePressEvent(QMouseEvent* evt)
   if ( m_view.IsNull() )
     return;
 
-  m_prevPt  = evt->pos();
-  m_pressPt = evt->pos();
+  const QPoint pt = this->toBacking( evt->pos() );
+
+  m_prevPt  = pt;
+  m_pressPt = pt;
 
   if ( evt->button() == Qt::LeftButton )
-    m_view->StartRotation( evt->pos().x(), evt->pos().y() );
+    m_view->StartRotation( pt.x(), pt.y() );
 }
 
 //-----------------------------------------------------------------------------
@@ -331,7 +348,7 @@ void asiUI_ViewerAsm::mouseMoveEvent(QMouseEvent* evt)
   if ( m_view.IsNull() )
     return;
 
-  const QPoint pt = evt->pos();
+  const QPoint pt = this->toBacking( evt->pos() );
 
   if ( evt->buttons() & Qt::LeftButton )
   {
@@ -361,11 +378,13 @@ void asiUI_ViewerAsm::mouseReleaseEvent(QMouseEvent* evt)
   if ( evt->button() != Qt::LeftButton )
     return;
 
+  const QPoint pt = this->toBacking( evt->pos() );
+
   // Tell a click from the end of a rotation.
-  if ( ( evt->pos() - m_pressPt ).manhattanLength() > ClickThresholdPx )
+  if ( ( pt - m_pressPt ).manhattanLength() > ClickThresholdPx )
     return;
 
-  m_ctx->MoveTo( evt->pos().x(), evt->pos().y(), m_view, false );
+  m_ctx->MoveTo( pt.x(), pt.y(), m_view, false );
   //
   m_ctx->SelectDetected( ( evt->modifiers() & Qt::ShiftModifier )
                            ? AIS_SelectionScheme_XOR
@@ -394,7 +413,9 @@ void asiUI_ViewerAsm::contextMenuEvent(QContextMenuEvent* evt)
   // of it, and a right click must not silently reduce it to one occurrence.
   if ( !m_ctx->NbSelected() )
   {
-    m_ctx->MoveTo( evt->pos().x(), evt->pos().y(), m_view, false );
+    const QPoint pt = this->toBacking( evt->pos() );
+
+    m_ctx->MoveTo( pt.x(), pt.y(), m_view, false );
     m_ctx->SelectDetected(AIS_SelectionScheme_Replace);
 
     if ( !m_scene.IsNull() )
@@ -405,6 +426,9 @@ void asiUI_ViewerAsm::contextMenuEvent(QContextMenuEvent* evt)
     emit selectionChanged();
   }
 
+  // Logical units, deliberately: the position travels to the owner, which maps
+  // it to global coordinates to place a menu. Only what goes into the view is
+  // converted to device pixels.
   emit contextMenuRequested( evt->pos() );
 }
 

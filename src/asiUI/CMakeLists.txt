@@ -43,6 +43,7 @@ GRAB_SOURCES(
   controls/asiUI_StyledTextEdit.h
   controls/asiUI_StyledTextBrowser.h
   controls/asiUI_XdeBrowser.h
+  controls/asiUI_XdePartsBrowser.h
   salome/QDS_CheckBox.h
   salome/QDS_ComboBox.h
   salome/QDS_Datum.h

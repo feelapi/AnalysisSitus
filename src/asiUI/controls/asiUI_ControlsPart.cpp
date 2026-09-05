@@ -84,7 +84,7 @@ asiUI_ControlsPart::asiUI_ControlsPart(const Handle(asiEngine_Model)& model,
   m_widgets.Load.pDXFHost = new QWidget;
   //
   QHBoxLayout* pDxfLay = new QHBoxLayout(m_widgets.Load.pDXFHost);
-  pDxfLay->setMargin(0);
+  pDxfLay->setContentsMargins(0, 0, 0, 0);
   pDxfLay->addWidget(m_widgets.Load.pDXF);
   //
   m_widgets.Save.pSTEP       = new QPushButton("STEP");
