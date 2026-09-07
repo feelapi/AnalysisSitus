@@ -45,6 +45,7 @@
 // OCCT includes
 #include <BRep_Builder.hxx>
 #include <BRepBndLib.hxx>
+#include <Poly_Connect.hxx>
 
 #if defined USE_MOBIUS
 #include <mobius/cascade.h>
@@ -303,6 +304,72 @@ int TEST_MakeTriangulationFromFacets(const Handle(asiTcl_Interp)& interp,
 
 //-----------------------------------------------------------------------------
 
+int TEST_CheckMeshIntegrity(const Handle(asiTcl_Interp)& interp,
+                            int                          argc,
+                            const char**                 argv)
+{
+  if ( argc != 1 )
+  {
+    return interp->ErrorOnWrongArgs(argv[0]);
+  }
+
+#if defined USE_MOBIUS
+
+  Handle(asiEngine_Model) model = Handle(asiEngine_Model)::DownCast(interp->GetModel());
+  if ( model.IsNull() )
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "No model was found.");
+    return TCL_ERROR;
+  }
+
+  Handle(asiData_TriangulationNode) triNode = model->GetTriangulationNode();
+  if (triNode.IsNull())
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "No triangulation was found.");
+    return TCL_ERROR;
+  }
+
+  t_ptr<t_mesh> mesh = triNode->GetTriangulation();
+  if (mesh.IsNull())
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "No triangulation was found.");
+    return TCL_ERROR;
+  }
+
+  Handle(Poly_Triangulation) polyMesh = cascade::GetOpenCascadeMesh(mesh);
+  if (polyMesh.IsNull())
+  {
+    interp->GetProgress().SendLogMessage(LogErr(Normal) << "Mesh is NULL.");
+    return TCL_ERROR;
+  }
+
+  Poly_Connect aConn(polyMesh);
+  Handle(Poly_HArray1OfTriangle) aTriangles = polyMesh->MapTriangleArray();
+  int nbTri = polyMesh->NbTriangles(), i, j, n[3], t[3];
+  for (i = 1; i <= nbTri; i++)
+  {
+    aTriangles->Value(i).Get(n[0], n[1], n[2]);
+    aConn.Triangles(i, t[0], t[1], t[2]);
+    for (j = 0; j < 3; j++)
+    {
+      if (t[j] == 0)
+      {
+        interp->GetProgress().SendLogMessage(LogErr(Normal) << "Free link found.");
+        return TCL_ERROR;
+      }
+    }
+  }
+
+  return TCL_OK;
+
+#else
+  interp->GetProgress().SendLogMessage(LogErr(Normal) << "Mobius is not available.");
+  return TCL_ERROR;
+#endif
+}
+
+//-----------------------------------------------------------------------------
+
 void cmdTest::Commands_Mesh(const Handle(asiTcl_Interp)&      interp,
                             const Handle(Standard_Transient)& cmdTest_NotUsed(data))
 {
@@ -331,4 +398,12 @@ void cmdTest::Commands_Mesh(const Handle(asiTcl_Interp)&      interp,
     "\t Make triangulation from facets.",
     //
     __FILE__, group, TEST_MakeTriangulationFromFacets);
+
+  //-------------------------------------------------------------------------//
+  interp->AddCommand("test-check-mesh-integrity",
+    //
+    "test-check-mesh-integrity\n"
+    "\t Check mesh integrity.",
+    //
+    __FILE__, group, TEST_CheckMeshIntegrity);
 }
